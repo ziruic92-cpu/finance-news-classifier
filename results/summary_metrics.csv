@@ -1,0 +1,15 @@
+experiment,accuracy,macro_f1,num_classes,test_samples,dataset
+baseline_densenet1d,0.785,0.7714,5,856,20newsgroups_5class
+baseline_nvdm_gnn,0.8294,0.8189,5,856,20newsgroups_5class
+baseline_tfidf_lr,0.8455,0.8477,8,220,splits_v4
+bert_fusion,0.8409,0.8517,8,220,splits_v4
+bert_fusion_expA_baseline_tfidf,0.76,0.7681,8,275,splits_v3
+bert_fusion_expB_multihead_ce,0.7418,0.7572,8,275,splits_v3
+bert_fusion_expC_multihead_focal,0.7636,0.7739,8,275,splits_v3
+bert_fusion_expD_simple_focal,0.7527,0.7526,8,275,splits_v3
+bert_fusion_v4,0.7564,0.7638,8,275,splits_v3
+bert_fusion_v5,0.3382,0.2003,8,275,splits_v3
+bert_fusion_v7,0.8966,0.7368,8,551,splits_v7
+bert_fusion_v8,0.7636,0.7714,0,0,unknown
+bert_fusion_v9,0.76,0.7651,0,0,unknown
+fusion,0.8248,0.8183,5,856,20newsgroups_5class

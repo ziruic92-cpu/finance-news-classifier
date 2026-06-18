@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "max_len": 256,
+  "vocab_size": 20000,
+  "block_layers": [
+    4,
+    4,
+    4
+  ]
+}

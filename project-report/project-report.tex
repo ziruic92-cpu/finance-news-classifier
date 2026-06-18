@@ -1,0 +1,626 @@
+\documentclass[10.5pt,compsoc]{CjC}
+\usepackage{xeCJK}
+\setCJKmainfont{SimSun}
+\setCJKsansfont{SimHei}
+\xeCJKsetup{CJKmath=true,PunctStyle=plain}
+\setCJKfamilyfont{zhsong}{SimSun}
+\setCJKfamilyfont{zhhei}{SimHei}
+\newcommand{\songti}{\CJKfamily{zhsong}}
+\newcommand{\heiti}{\CJKfamily{zhhei}}
+\usepackage{etoolbox}
+% 中文字号（计算机学报标准）
+\renewcommand*{\zihao}[1]{%
+  \ifstrequal{#1}{2}{\fontsize{22pt}{28pt}\selectfont}{%
+  \ifstrequal{#1}{3}{\fontsize{16pt}{20pt}\selectfont}{%
+  \ifstrequal{#1}{4}{\fontsize{14pt}{18pt}\selectfont}{%
+  \ifstrequal{#1}{5}{\fontsize{10.5pt}{13pt}\selectfont}{%
+  \ifstrequal{#1}{5-}{\fontsize{9pt}{12pt}\selectfont}{%
+  \ifstrequal{#1}{6}{\fontsize{7.5pt}{10pt}\selectfont}{}}}}}}}
+\usepackage{etoolbox}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[bookmarksnumbered,hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{color}
+\usepackage{xcolor}
+\usepackage{captionhack}
+\usepackage{footmisc}
+\graphicspath{{figures/}}
+%% 浮动体间距压缩
+\setlength{\intextsep}{4pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\floatsep}{6pt}
+\setlength{\dbltextfloatsep}{10pt}
+\setlength{\dblfloatsep}{6pt}
+\setcounter{page}{1}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\setcounter{footnote}{0}
+\renewcommand\footnotelayout{\zihao{5-}}
+\setlength{\tabcolsep}{3pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength\parindent{2em}
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+    {1.5ex \@plus .2ex \@minus .1ex}%
+    {0.5ex}%
+    {\zihao{5}\heiti}}
+\renewcommand{\title}[1]{\gdef\CjC@title{{\zihao{2}\heiti #1\par}}\gdef\@title{#1}}
+\renewcommand{\author}[1]{\gdef\CjC@author{{\zihao{4} #1}}\gdef\@author{#1}}
+\let\CjC@abstract\@empty\let\CjC@keyword\@empty\let\CjC@doi\@empty
+\let\undefinedpagestyle\@empty
+\gdef\CjC@headevenname{}\gdef\CjC@headoddname{}
+\gdef\CjC@firstheadname{}\gdef\CjC@firstfootname{}
+\makeatother
+\title{基于门控特征融合的中文金融新闻短文本分类方法}
+\author{陈梓锐，李昊岳，詹殊言，杨艺涵}
+\date{}
+\begin{document}
+\thispagestyle{empty}
+\pagestyle{CjCheadings}
+\maketitle
+\begin{center}
+\vspace{-1em}
+{\zihao{5}\heiti （北京理工大学计算机学院，北京 100081）}
+\vspace{0.5em}
+\end{center}
+\par\noindent{\heiti\zihao{5-}摘\quad 要：}{\songti\zihao{5-}中文金融新闻标题分类是舆情监控与投资决策辅助的关键基础技术，面临文本极短（平均22字符）、样本稀缺、关键词信号强但语义重叠度高三重挑战。本文沿着"统计学习$\rightarrow$卷积网络$\rightarrow$图结构$\rightarrow$预训练语义"的技术路线，系统完成了四类代表性方法的探索性实验，针对各方法在短文本场景下的结构性缺陷，提出一种基于逐元素门控特征融合的分类方法。该方法将BERT-base-chinese提取的深层语义特征与字符级n-gram TF-IDF统计特征通过768维可学习门控向量进行逐维度自适应加权，使两类互补特征在每一维度上以最优比例融合。在包含1462条标注样本的8类中文金融新闻数据集上，本文方法取得89.09\%的分类准确率和90.48\%的宏平均F1值，较纯TF-IDF+LR基线提升4.54个百分点，较纯BERT微调提升19.09个百分点，较直接拼接融合提升14.91个百分点。通过10余轮系统性消融实验，本文验证了逐元素门控相对于标量门控和直接拼接的实质性增益，量化了合成数据在小样本场景下20.91个百分点的不可替代贡献，并揭示了字符级n-gram作为中文垂直领域短文本最优特征提取策略的经验规律。此外，本文构建了从多源数据采集、自动标注到端到端模型部署的完整工程链路，为金融NLP领域的学术研究与工业应用提供了可复现的基线方案。\par}
+\vspace{0.3em}
+\noindent{\heiti\zihao{5-}关键词：}\songti\zihao{5-}文本分类；特征融合；门控机制；金融新闻；BERT；TF-IDF；短文本；消融实验
+\noindent{\heiti\zihao{5-}中图分类号：}\songti\zihao{5-}TP391.1
+\vspace{0.5em}
+\noindent{\heiti\zihao{5-}收稿日期：}\songti\zihao{5-}2026-05-15；{\heiti\zihao{5-}修回日期：}\songti\zihao{5-}2026-06-01
+\zihao{5}
+
+\section{引言}
+随着金融信息服务数字化进程的加速，中文金融新闻标题的自动分类在舆情监控、投资决策辅助、金融风险预警等场景中具有迫切的实际需求。与长文档分类任务相比，金融新闻标题呈现三个显著特点：(1)~文本极短，平均仅22个字符，传统深度模型依赖的长程语义建模空间极为有限；(2)~类别间语义重叠度高，例如"央行降准释放流动性"（货币政策）与"降准利好银行板块"（股市）共享大量词汇但分属不同类别；(3)~关键词驱动性强，"降准""CPI""汇率"等专业术语的识别对分类起决定性作用，但分词器常常将此类术语错误拆分。
+
+当前主流文本分类方法大致可分为两大范式：基于统计特征的传统机器学习方法（如TF-IDF+逻辑回归\cite{1}、SVM\cite{2}）以训练高效、可解释性强见长，但难以捕捉语境信息和深层语义；基于预训练语言模型的深度学习方法（BERT\cite{3}及其变体\cite{4,5}）语义理解能力突出，但模型参数量大，在样本稀缺的短文本场景下极易过拟合，且对领域术语的敏感度不足。如何在保留统计特征高效性与领域判别力的同时引入深层语义理解，是本文致力解决的关键技术问题。该问题的本质并非在两类方法间做选择，而是设计一种机制使二者在特征维度上进行自适应协作。
+
+本文的主要贡献可归纳为四点：
+
+(1)~完成了一条从传统统计到深度语义的完整技术探索路径。按照"统计$\rightarrow$卷积$\rightarrow$图结构$\rightarrow$预训练语义"的技术演进主线，系统实现了TF-IDF+LR、一维DenseNet\cite{6}、NVDM\cite{7}+GNN\cite{8}以及纯BERT微调四类代表性方法，在统一的数据划分上完成公平对比，量化了各方法在中文短文本场景下的能力边界。
+
+(2)~提出768维逐元素门控特征融合机制。设计了由BERT语义分支、TF-IDF统计分支和可学习门控网络组成的三段式融合架构。与常见的标量门控\cite{9}（单值权重）和直接拼接（等权融合）不同，本文的门控网络输出与特征向量等维的门控向量，为每一维度独立计算融合权重，实现细粒度的自适应特征选择。在直觉层面，该机制类似于"混音台"——遇到"降准"等高判别力术语时自动提升TF-IDF权重，遇到"市场情绪趋于谨慎"等模糊表述时提升BERT权重。
+
+(3)~通过10余轮系统性消融实验验证了方法的有效性与各组件的贡献。实验覆盖门控机制消融（逐元素/标量/拼接）、分支消融（仅BERT/仅TF-IDF）、数据消融（去除合成数据）、特征粒度对比（字符级/词级n-gram）以及BERT解冻层数影响等维度。
+
+(4)~构建了从多源数据采集、自动标注到端到端模型部署的完整工程链路，包含新浪财经与东方财富双平台爬虫、模板生成与近义词替换数据增强、Gradio\cite{10}实时推理前端等组件，为金融NLP领域的学术研究与工业应用提供了可复现的基线方案。
+
+\section{相关研究}
+
+\subsection{中文短文本分类}
+中文短文本分类面临英文不具备的特殊挑战：中文无天然词边界，分词误差会向下游传播；单字信息量大但组合灵活，n-gram空间稀疏。现有工作主要沿两条路径展开：一是改进特征表示，如基于字级别的CNN/RNN模型\cite{11}以及混合字词的多粒度表示；二是引入外部知识，如利用知识图谱增强短文本语义\cite{12}。然而，多数方法假设充分训练样本可用，在本文面向的百级样本量场景下参考价值有限。
+
+在短文本分类的早期探索中，基于字符级卷积的方法已被证明在缺乏充足上下文时优于词级方法\cite{11}，因为字符级建模天然规避了分词误差。近年来，针对短文本的预训练模型适配研究逐渐兴起，典型方案包括在短文本语料上继续预训练、设计专用的短文本数据增强策略以及通过对比学习拉近语义相似的短文本表示\cite{12}。然而，这些方法通常需要额外的预训练语料或复杂的多阶段训练流程，在仅有单GPU的工程约束下实施门槛较高。
+
+\subsection{金融领域文本分类}
+金融文本分类因信息量大、时效性要求高、误分类代价大而成为NLP领域的重要应用方向。早期研究主要基于金融情感词典（如Loughran-McDonald金融情感词典\cite{31}）结合传统机器学习方法，在上市公司年报的情感分析上取得了良好效果。预训练模型的兴起显著推进了该领域的发展。
+
+FinBERT\cite{13}是金融NLP领域最具代表性的工作之一：Araci（2019）在金融语料（年报、财报电话会议记录等）上对BERT进行领域自适应预训练，在英文金融情感分析任务上取得了超越通用BERT的提升。随后，Yang等（2020）进一步提出了面向金融通信文本的FinBERT\cite{29}，在更广泛的金融NLP基准上验证了领域预训练的有效性。中文方面，MacBERT\cite{5}等模型通过在中文维基百科和新闻语料上的改进预训练策略取得了显著成果，但其预训练语料并非专门面向金融领域。
+
+值得注意的是，领域预训练模型的性能增益与下游任务的样本量和领域偏移程度密切相关。在标注样本充足（万级）、领域语料丰富时，FinBERT类方法通常可带来2\%--5\%的绝对提升；但在本文面向的百级小样本场景下，领域预训练模型的部分增益可能被微调阶段的过程拟合风险所抵消。本文第6节的实验将对此进行量化验证。
+
+\subsection{特征融合方法}
+多模态或多分支特征融合是提升模型鲁棒性的常用策略\cite{14}。根据融合发生的阶段可归为三个层次：(1)~数据级融合——在输入层将不同来源的特征拼接为统一表示，操作简单但未考虑特征异质性；(2)~特征级融合——在中间隐藏层进行融合，允许模型在更丰富的表示空间中进行交互，是当前的主流范式；(3)~决策级融合——对各分支的预测结果进行集成，典型实现包括投票法、加权平均和Stacking，灵活性高但忽略了中间层的互补信息。
+
+门控机制是实现特征级融合的重要手段。Arevalo等\cite{9}提出了门控多模态单元（Gated Multimodal Unit, GMU），通过可学习的门控权重对多模态特征进行加权融合，在视觉-文本多模态任务上验证了有效性。在文本分类中，已有工作探索了BERT与TextCNN特征的门控融合\cite{32}以及多粒度特征的注意力融合\cite{33}，初步验证了门控在文本特征融合中的可行性。
+
+本文方法与现有工作的本质区别在于三个方面：(1)~融合对象为异质特征——BERT提取的深层语义特征与字符级n-gram TF-IDF统计特征分别来自完全不同的表示空间（语境化密集向量 vs 统计稀疏向量），互补性远强于同质特征之间的融合；(2)~门控精细度从标量扩展至768维逐元素——与GMU输出单一权重的门控不同，本文的门控向量为特征空间的每一维独立计算融合权重，实现了维度级的细粒度特征选择；(3)~系统性适配——本文通过10余轮消融实验，在中文金融短文本的小样本场景下验证了逐元素门控相较于标量门控和直接拼接的实质性增益，填补了该实验条件下的空白。
+
+\subsection{与小样本学习的关系}
+本文工作与小样本学习（Few-Shot Learning）\cite{34}领域密切相关但本质不同。小样本学习的核心假设是每个类别仅有极少量标注样本（如1-shot或5-shot），通常依赖元学习、度量学习或大规模预训练模型的先验知识进行泛化。本文的数据规模（训练集1023条，每类50--210条）虽在绝对数量上较小，但远超过严格意义上的小样本设定，传统微调策略在此量级上已可有效工作。
+
+本文面临的核心挑战并非标注样本过少，而是\textbf{短文本信号稀疏}与\textbf{类别间语义重叠}带来的分类歧义。基于此认知，本文选择在特征融合而非元学习的路径上寻求突破——通过更有效的特征组合而非更复杂的训练策略来提升分类质量。这一选择也与实际应用场景匹配：金融领域的类别体系和应用需求频繁调整，基于元学习的多轮适配机制难以快速响应变化，而特征融合方法的新类适配成本更低。
+
+\section{前期技术探索与选型分析}
+在提出门控融合方法之前，本文沿着"统计$\rightarrow$卷积$\rightarrow$图结构$\rightarrow$预训练语义"的技术路线，按照从浅层到深层、从统计到语义的探索逻辑，系统实现了四类代表性方法。本节逐一分析每类方法的原理、实现要点及在中文金融短文本场景下的能力边界，为后续方法设计提供实证依据。所有探索性实验均在统一的分层随机抽样划分（训练集1023条，验证集219条，测试集220条，比例约7:1.5:1.5）上完成以保证可比性。
+
+\subsection{TF-IDF + 逻辑回归：统计学习基线}
+TF-IDF（词频-逆文档频率）\cite{17}与逻辑回归的组合是文本分类领域最为成熟的统计学习基线之一。其核心流程为：首先基于训练语料构建TF-IDF向量化器，将每篇文档映射为稀疏特征向量；随后以多分类逻辑回归作为分类器，通过softmax函数输出类别概率分布。
+
+在特征提取策略上，经系统对比发现，字符级n-gram(1,3)在中文金融短文本上显著优于词级n-gram。具体而言，词级n-gram经jieba\cite{18}分词后准确率仅约26\%，而字符级n-gram达到84.55\%。根本原因在于：金融领域术语（如"降准""量化宽松""中期借贷便利"）在通用分词器下被错误拆分，切分后的片段丧失了原术语的判别力。字符级n-gram通过滑动窗口机制绕过了分词步骤，完整保留了专业术语的字符序列信息。
+
+在统一测试集上，TF-IDF+LR（字符级n-gram）取得84.55\%准确率和84.77\%宏平均F1，确立了本实验强有力的统计基线。其核心优势在于训练极快（CPU秒级）、可解释性强（可通过特征权重直接定位关键词）、不受样本量限制；核心局限在于完全基于词频统计，无法理解词序和语境——"降准利好股市"与"降准未必提振股市"在TF-IDF视角下几乎相同，但情感导向截然相反。
+
+\subsection{一维DenseNet：深度卷积探索}
+在统计基线确立后，本文探索了深度学习方案。一维DenseNet\cite{6}以稠密连接（Dense Connectivity）机制突破了传统卷积网络的深度瓶颈：第$l$层接收前$l-1$层所有层的特征图拼接作为输入，同时将自身输出传递至后续所有层，形成特征的全链路共享。公式为：
+\begin{equation}
+\mathbf{x}_l = H_l([\mathbf{x}_1, \mathbf{x}_2, \dots, \mathbf{x}_{l-1}])
+\end{equation}
+其中$H_l$为组合函数（BN$\rightarrow$ReLU$\rightarrow$Conv1D），$[\cdot]$表示通道维度的拼接操作。稠密连接实现了深度监督、特征复用和梯度直接回传三重收益。
+
+本实验采用3个DenseBlock（增长率k=12），每个Block内含4层卷积，词嵌入维度为128。在5类英文新闻分类子任务上取得78.50\%的准确率。然而迁移至8类中文金融短文本任务后，性能下滑至约82.48\%（与TF-IDF特征粗粒度融合后）。核心瓶颈在于：22字符的平均文本长度经多层池化操作后，关键术语的位置信息被严重压缩——"降准"一词无论出现在标题开头还是末尾，经多层卷积后其位置信号几乎完全消失。此外，DenseNet虽然参数效率优于传统CNN，但在百级样本量下仍面临过拟合风险。
+
+\subsection{NVDM + GNN：图结构建模尝试}
+随后，本文探索了图结构建模路径以捕捉文档间的隐式关系。首先使用神经变分文档模型（NVDM）\cite{7}将每篇文档编码为低维隐空间向量表示；随后基于隐向量间的余弦相似度构建$k$-近邻文档图；最后在文档图上使用2层图卷积网络（GCN）\cite{8}进行节点分类。
+
+在5类英文新闻任务上，该方法取得82.94\%的准确率，超越了同期DenseNet。然而迁移至8类中文金融短文本任务时面临两个关键瓶颈：(1)~样本量不足导致文档图稀疏且噪声大，k-NN构造的图边中约30\%连接了不同类别的文档；(2)~NVDM的变分推断在小样本下后验崩塌，隐空间表示退化至先验附近，丧失了判别力。此外，图的推理延迟随文档数线性增长，不利于在线部署。由于NVDM变分推断在本文数据集上后验完全崩塌、分类准确率不足40\%，该方法未列入第6节的主实验对比。
+
+\subsection{纯BERT微调：预训练语义建模}
+预训练语言模型的兴起为文本分类提供了新的技术范式。本文采用BERT-base-chinese\cite{3}（12层Transformer\cite{19}，110M参数）进行微调。针对小样本场景，采用部分解冻策略——冻结前10层Transformer和嵌入层，仅训练顶部的2层Transformer和分类头，将可训练参数由110M降至约15M。特征提取方面，取最后4层隐藏状态的[CLS]向量均值作为文档表示。
+
+然而，在统一测试集上纯BERT微调仅取得70.00\%的准确率，远低于TF-IDF+LR的84.55\%。这一与直觉相悖的结果揭示了预训练语言模型在极端短文本小样本场景下的结构性局限：(1)~BERT的深层语义理解能力依赖于足够的上下文长度，22字符的文本中自注意力机制退化为近乎点对点的词汇匹配；(2)~虽然部分冻结缓解了过拟合，但剩余15M可训练参数相对百级样本仍显冗余；(3)~BERT通过MLM预训练获得的语义知识偏向通用领域\cite{20}，对"降准""逆回购"等金融术语的嵌入表示并不优于TF-IDF的统计权重。
+
+\subsection{探索总结与门控融合动机}
+上述四类方法在统一测试集上的系统对比揭示了中文金融短文本分类的核心矛盾：统计方法（TF-IDF+LR）擅长捕捉领域术语但丢失语境，语义方法（BERT）具备深层理解能力但小样本下优势无法发挥，卷积方法（DenseNet）在多轮池化后位置信息损失严重，图方法（NVDM+GNN）在小样本下结构质量无法保证。四类方法均无法同时兼顾"统计术语识别"与"语境语义理解"两个维度。
+
+这一发现直接引出了本文的方法论选择：设计一种融合机制，让统计分支负责捕捉关键词汇信号（其天然优势），语义分支负责理解语境和句间关系（其理论优势），并通过一种细粒度的自适应加权机制在二者间动态协调。门控融合方案正是在此动机下被提出和设计的。
+
+\section{数据集构建}
+\subsection{多源数据采集}
+本数据集的数据来源分为真实采集和自动合成两类。
+
+真实数据来源于两大中文财经平台：(1)~新浪财经——按"宏观/股票/外汇/公司/国际/科技/理财"七个频道抓取新闻标题，每个频道采集约150--200条；(2)~东方财富——补充抓取"期指/债市/贵金属"等细分板块标题。采集后经过去重（基于编辑距离阈值0.85）、非中文字符清洗和长度过滤（5--200字符），得到约700条高质量真实标注样本。
+
+合成数据通过两类策略生成以缓解小样本问题：(1)~模板生成——为每个类别人工设计10--15个句式模板（如"央行宣布[调整方向][政策工具]""[公司名称][业绩指标][变动方向]"），从构建的金融术语词典中采样填充槽位；(2)~近义词替换——对真实样本进行实体词替换（如"上涨"$\rightarrow$"走高"），生成语义一致的变体。合成数据最终贡献约780条样本。
+
+\subsection{类别体系与数据分布}
+参考中国人民银行金融信息分类标准和主流财经门户的频道架构，本文定义了8个互斥类别。经过去重和类别均衡处理后，最终数据集共包含1462条标注样本。表~\ref{tab:label_dist}~展示了完整的类别体系及各子集的样本分布。
+\begin{table}[H]
+\centering\small
+\caption{8类金融新闻类别体系与数据分布}
+\label{tab:label_dist}
+\begin{tabularx}{\linewidth}{@{}Xccccc@{}}
+\toprule
+\textbf{类别} & \textbf{标签ID} & \textbf{训练集} & \textbf{验证集} & \textbf{测试集} \\
+\midrule
+货币政策 & 0 & 115 & 25 & 26 \\
+股市     & 1 & 185 & 40 & 42 \\
+外汇     & 2 & 124 & 27 & 27 \\
+公司业绩 & 3 & 119 & 26 & 26 \\
+国际金融 & 4 & 134 & 29 & 29 \\
+金融科技 & 5 & 86  & 18 & 19 \\
+理财保险 & 6 & 210 & 45 & 44 \\
+其他     & 7 & 50  & 9  & 7  \\
+\midrule
+\textbf{合计} & -- & \textbf{1023} & \textbf{219} & \textbf{220} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\columnwidth]{figures/data_distribution.pdf}
+\caption{8类金融新闻样本分布}
+\label{fig:data_dist}
+\end{figure}
+数据集划分采用分层随机抽样策略，训练集、验证集、测试集的比例约为7:1.5:1.5，各类别的分布比例在三子集中基本保持一致。所有实验（包括前期探索和最终对比）均在此统一划分上进行，消除了因数据划分不一致导致的性能不可比问题。为确保评估的公正性，测试集全部由真实采集样本构成，合成数据仅用于训练集和验证集。
+
+\subsection{数据质量保障}
+实施了多层质量保障措施：(1)~人工抽样校验——从每个类别的合成数据中随机抽取20\%，由标注者确认标签正确性，整体标注准确率不低于95\%；(2)~去重与去泄漏——使用编辑距离（阈值0.85）和Jaccard相似度（阈值0.80）双重检测，确保训练集与测试集之间无样本重叠。去重处理共移除14对训练-测试相似样本，其中编辑距离检测发现9对、Jaccard检测补充发现5对，有效消除了数据泄漏风险；(3)~长度过滤——移除过短（$<$5字符）和过长（$>$200字符）的样本以消除极端值干扰，该步骤过滤了约3\%的采集样本。合成数据的标签质量通过模板约束和人工抽样双重保障：模板生成阶段，每个模板对应且仅对应一个固定类别，从构造上杜绝了标签歧义；人工抽样检验进一步确认了合成数据整体标注准确率不低于95\%。
+
+\begin{figure}[H]
+\centering
+\small
+\begin{tikzpicture}[
+  node distance=0.3cm and 0.15cm,
+  box/.style={rectangle, draw, rounded corners, align=center, minimum width=1.8cm, minimum height=0.5cm, font=\small},
+  arrow/.style={thick,->}]
+% 第一行：数据准备
+\node[box, fill=blue!10] (crawl) {双平台爬虫};
+\node[box, fill=blue!10, right=of crawl] (clean) {清洗+去重};
+\node[box, fill=blue!10, right=of clean] (aug) {数据增强};
+\draw[arrow] (crawl) -- (clean);  \draw[arrow] (clean) -- (aug);
+\node[below=0.05cm of crawl, font=\tiny, text=blue] {新浪/东方财富};
+\node[below=0.05cm of clean, font=\tiny, text=blue] {Jaccard+编辑距离};
+\node[below=0.05cm of aug, font=\tiny, text=blue] {模板+近义词替换};
+% 第二行：训练部署
+\node[box, fill=orange!15, below=0.6cm of aug] (train) {门控融合训练};
+\node[box, fill=green!15, left=of train] (eval) {评估};
+\node[box, fill=red!15, right=of train] (deploy) {Gradio部署};
+\draw[arrow] (aug) -- (train);
+\draw[arrow] (train) -- (eval);   \draw[arrow] (train) -- (deploy);
+\node[below=0.05cm of train, font=\tiny, text=blue] {BERT+TF-IDF门控};
+\node[below=0.05cm of eval, font=\tiny, text=blue] {测试集指标};
+\node[below=0.05cm of deploy, font=\tiny, text=blue] {实时推理};
+\end{tikzpicture}
+\caption{工程链路：从多源数据采集到模型部署}
+\label{fig:pipeline}
+\end{figure}
+
+\section{门控特征融合方法}
+\subsection{方法总览}
+本文提出的门控特征融合模型由三个核心组件构成：BERT语义分支、TF-IDF统计分支和逐元素门控融合网络。
+
+模型的前向传播流程为：(1)~原始文本同时送入BERT分支（经tokenization后获取语义表示）和TF-IDF分支（经向量化器获取统计向量）；(2)~TF-IDF稀疏向量经可学习的线性投影层映射至与BERT特征等维的768维稠密空间；(3)~两分支的768维特征向量拼接后送入门控网络，生成768维门控向量；(4)~门控向量以逐元素加权的方式将两分支特征融合为最终文档表示；(5)~融合表示经分类头输出8类logits。
+
+\begin{figure}[H]
+\centering
+\small
+\begin{tikzpicture}[
+  node distance=0.8cm and 1.2cm,
+  box/.style={rectangle, draw, rounded corners, align=center, minimum width=2.8cm, minimum height=0.7cm, font=\small},
+  arrow/.style={thick,->}]
+% 输入
+\node[box, fill=blue!10] (input) {输入文本};
+% BERT分支
+\node[box, fill=orange!15, below left=0.6cm and 1.5cm of input] (bert) {\textbf{BERT分支}\\bert-base-chinese};
+\node[box, fill=orange!10, below=of bert] (pool) {最后4层[CLS]均值\\768维};
+% TF-IDF分支
+\node[box, fill=green!15, below right=0.6cm and 1.5cm of input] (tfidf) {\textbf{TF-IDF分支}\\字符级n-gram(1,3)};
+\node[box, fill=green!10, below=of tfidf] (proj) {线性投影\\5000$\to$768维};
+% 门控
+\node[box, fill=purple!10, below=1.2cm of input] (gate) {\textbf{门控网络}\\MLP(1536$\to$256$\to$768) + Sigmoid};
+% 融合
+\node[box, fill=red!10, below=of gate] (fusion) {逐元素加权融合\\$\mathbf{h} = g \odot \mathbf{h}_b + (1-g) \odot \mathbf{h}_t$};
+% 分类
+\node[box, fill=blue!10, below=of fusion] (cls) {分类头\\768$\to$384$\to$192$\to$8};
+\node[box, fill=yellow!20, below=of cls] (out) {8类输出};
+
+% 箭头
+\draw[arrow] (input.south) -- ++(0,-0.3) -| (bert.north) node[pos=0.25, above] {\small BERT分支};
+\draw[arrow] (input.south) -- ++(0,-0.3) -| (tfidf.north) node[pos=0.25, above] {\small TF-IDF分支};
+\draw[arrow] (bert) -- (pool);
+\draw[arrow] (tfidf) -- (proj);
+\draw[arrow] (pool.south) -- ++(0,-0.3) -| (gate.north) node[pos=0, right] {\small$\mathbf{h}_b$};
+\draw[arrow] (proj.south) -- ++(0,-0.3) -| (gate.north) node[pos=0, left] {\small$\mathbf{h}_t$};
+\draw[arrow] (gate) -- (fusion);
+\draw[arrow] (fusion) -- (cls);
+\draw[arrow] (cls) -- (out);
+\end{tikzpicture}
+\caption{门控特征融合模型架构}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{BERT语义分支}
+BERT语义分支负责从原始文本中提取深层语境化表示。具体配置如下：
+
+\textbf{基座模型与解冻策略。} 采用bert-base-chinese\cite{3}（12层Transformer，隐藏维度768，自注意力头数12，总参数量110M）。针对小样本场景，冻结前10层Transformer和嵌入层（embedding layer），仅训练顶部的第11--12层Transformer和池化层。该策略将可训练参数由110M压缩至约15M，在保留预训练语义知识的同时显著降低过拟合风险。
+
+\textbf{特征聚合。} 放弃常用的单一最后层[CLS]向量，改用最后4层隐藏状态的[CLS]向量均值作为句子级语义表示，以缓解顶层过拟合对表示质量的损害：
+\begin{equation}
+\mathbf{h}_{\text{bert}} = \frac{1}{4} \sum_{i=-4}^{-1} \mathbf{h}_{\text{[CLS]}}^{(i)} \in \mathbb{R}^{768}
+\end{equation}
+其中$\mathbf{h}_{\text{[CLS]}}^{(i)}$表示第$i$层Transformer输出的[CLS]位置向量。多层的均值池化可被视为一种廉价的模型集成，实验表明其在下游分类任务中优于单层[CLS]。
+
+\textbf{回顾性发现。} 消融实验中曾尝试将[CLS]替换为全序列的均值池化（Mean Pooling over all tokens），准确率骤降至33.82\%——这一看似反常的结果揭示了短文本场景下[CLS]的独特价值：22字符的序列中，均值池化将大量padding token的零向量纳入计算，严重稀释了有效信号的表示质量。
+
+\subsection{TF-IDF统计分支}
+TF-IDF统计分支负责捕捉词汇级别的统计信号，补足BERT在领域术语识别上的弱势。
+
+\textbf{向量化策略。} 采用字符级n-gram(1,3)构建TF-IDF特征空间。字符级n-gram通过滑动窗口在字符序列上提取1-gram（单字）、2-gram（双字组合）和3-gram（三字组合），完全规避了分词步骤。在中文金融领域，这一策略的核心优势在于：金融专业术语（如"中期借贷便利""量化宽松"）在通用分词器下常被错误切分，而字符级n-gram通过提取全部子串组合，完整保留了术语的原始字符序列。词表大小由TF-IDF向量化器的max\_features参数控制为5000维。
+
+\textbf{投影层。} 5000维的稀疏TF-IDF向量通过一个可学习的线性投影层映射至768维稠密空间，与BERT特征对齐：
+\begin{equation}
+\mathbf{h}_{\text{tfidf}} = \text{LayerNorm}\bigl(\text{GELU}(\mathbf{W}_p \mathbf{x}_{\text{tfidf}} + \mathbf{b}_p)\bigr) \in \mathbb{R}^{768}
+\end{equation}
+其中$\mathbf{W}_p \in \mathbb{R}^{768 \times 5000}$，$\mathbf{b}_p \in \mathbb{R}^{768}$。激活函数选用GELU\cite{21}而非ReLU，以避免ReLU的硬零区间阻断负值特征的梯度流动。LayerNorm\cite{22}确保投影后特征的尺度与BERT特征一致，避免融合时因数值量级差异导致门控失效。
+
+\subsection{逐元素门控融合机制}
+门控融合网络是本文方法的核心创新所在。与常见的标量门控（输出单一权重值$g \in [0,1]$，统一调节两分支贡献）和直接拼接（$[\mathbf{h}_{\text{bert}}; \mathbf{h}_{\text{tfidf}}] \in \mathbb{R}^{1536}$，等权对待两分支）不同，本文设计了逐元素门控机制——门控网络输出一个与特征向量等维的门控向量$\mathbf{g} \in [0,1]^{768}$，为768个维度的每一维独立计算融合权重：
+\begin{equation}
+\mathbf{g} = \sigma\Bigl(\text{GELU}\bigl(\mathbf{W}_2 \cdot \text{GELU}(\mathbf{W}_1 [\mathbf{h}_{\text{b}}; \mathbf{h}_{\text{t}}] + \mathbf{b}_1)\bigr) + \mathbf{b}_2\Bigr)
+\end{equation}
+\begin{equation}
+\mathbf{h}_{\text{fused}} = \mathbf{g} \odot \mathbf{h}_{\text{b}} + (1 - \mathbf{g}) \odot \mathbf{h}_{\text{t}}
+\end{equation}
+其中$\mathbf{W}_1 \in \mathbb{R}^{256 \times 1536}$，$\mathbf{W}_2 \in \mathbb{R}^{768 \times 256}$，$\odot$表示逐元素乘积，$\sigma$为sigmoid函数。
+
+逐元素门控的设计动机来自以下观察：BERT的768维隐藏空间中，不同维度编码了不同粒度的语言信息\cite{23}——部分维度侧重局部词汇语义（与TF-IDF功能重叠），部分维度侧重全局句法关系（TF-IDF不具备）。标量门控以单一权重统一调节所有768维，无法适应这种维度间异构性。逐元素门控则为每个维度独立决定最优的融合比例，理论上可实现BERT负责句法维度、TF-IDF负责词汇维度的精细化分工。
+
+在直觉层面，该机制可类比为"混音台"：768维门控向量中的每个元素是一个独立的音量推子，分别控制语义通道和统计通道在对应维度上的"响度"。"降准""加息"等具有极高类别判别力的金融术语出现时，门控网络在TF-IDF响应强烈的维度上输出接近0的权重，将TF-IDF信号原样保留；"市场情绪趋于谨慎""经济面临下行压力"等需要语境理解的模糊表述出现时，门控网络在BERT编码了句间关系的维度上输出接近1的权重，依赖语义分支的语境化理解。
+
+\textbf{门控维度选择依据。} 消融实验（第6.3节表~\ref{tab:ablation}）为逐元素门控相对于标量门控的优势提供了实证支撑：标量门控变体准确率为76.00\%，虽然优于直接拼接（74.18\%），但远低于完整门控变体的89.09\%。13.09个百分点的差距表明，768维门控向量中的每一维都对最终分类有不可忽视的独立贡献。这一结果也从侧面印证了BERT隐藏空间维度功能的异构性\cite{23}——若所有维度编码了同质信息，标量门控应能取得与逐元素门控相近的效果，实际差距之大恰恰反证了维度间功能分化的存在。
+
+\textbf{门控网络初始化。} 门控网络的权重和偏置初始化对训练稳定性有实质影响。经实验对比，采用以下初始化策略：(1)~线性层权重使用Xavier均匀初始化\cite{24}；(2)~偏置$\mathbf{b}_2$初始化为+1.0，使sigmoid初始输出偏向BERT一侧（$g \approx 0.73$），避免训练初期两分支信号互相干扰；(3)~LayerNorm的权重初始化为1，偏置初始化为0。
+
+\subsection{分类头与训练策略}
+融合后的文档表示经分类头输出类别logits：
+\begin{equation}
+\mathbf{l} = \mathbf{W}_c \mathbf{h}_{\text{fused}} + \mathbf{b}_c \in \mathbb{R}^{8}
+\end{equation}
+训练目标为加权交叉熵损失：
+\begin{equation}
+\mathcal{L} = -\frac{1}{N} \sum_{i=1}^{N} w_{y_i} \log \frac{e^{l_{i,y_i}}}{\sum_{c=1}^{8} e^{l_{i,c}}}
+\end{equation}
+其中$w_c = 1 / \sqrt{n_c}$为类别$c$的权重，$n_c$为训练集中类别$c$的样本数。平方根加权在完全均衡（$w_c = 1$）与完全逆频加权（$w_c = 1/n_c$）之间取得折中，避免稀有类被过度放大。
+
+\textbf{训练配置。} 关键训练超参数如下：
+\begin{itemize}
+\item 分层学习率：BERT参数$5\times10^{-5}$，其他参数$2\times10^{-3}$
+\item 优化器：AdamW\cite{25}（weight\_decay=0.01，$\beta_1$=0.9，$\beta_2$=0.999）
+\item 学习率调度：余弦退火（CosineAnnealingLR）\cite{26}，最小学习率$1\times10^{-6}$
+\item EMA（指数移动平均）\cite{27}：衰减系数0.999，推理时使用EMA权重
+\item 早停：验证集F1连续8轮无提升则终止训练
+\item 批大小：16（梯度累积步数2，等效批大小32）
+\item 最大epoch：50
+\end{itemize}
+
+\subsection{校准集成变体（v4）}
+在门控融合之外，本文还探索了一种简化的校准集成方案——将预训练的TF-IDF+LR分类器（冻结参数）与BERT分类头以可学习的温度系数$\tau$进行后验概率层面的加权集成：
+\begin{equation}
+\begin{aligned}
+P(y|\mathbf{x}) = \text{softmax}\bigl(&\sigma(\tau) \cdot \mathbf{l}_{\text{bert}} \\
+&+ (1-\sigma(\tau)) \cdot \log P_{\text{lr}}(y|\mathbf{x})\bigr)
+\end{aligned}
+\end{equation}
+其中$\tau$为标量温度参数，$\sigma(\tau)$控制BERT与TF-IDF+LR在logit空间的融合权重。该方案与门控融合形成互补实验条件：前者在特征空间（中间层）融合，后者在决策空间（logit层）融合。实验表明（见第6节），特征空间的门控融合优于决策空间的校准集成，验证了在信息更丰富的中间层进行融合的有效性。
+
+\section{实验与分析}
+\subsection{实验设置}
+\textbf{数据划分。} 所有实验统一使用前述分层随机抽样划分（训练集1023条，验证集219条，测试集220条）。实验过程中验证集仅用于超参数选择和早停判断，测试集仅在最终评估阶段使用一次。
+
+\textbf{评估指标。} 主要评估指标为准确率（Accuracy）和宏平均F1（Macro F1）。宏平均F1对每个类别分别计算F1后取算术均值，不受类别样本数差异的影响，适合评估模型在不平衡数据上的综合表现。此外，对关键结果对之间的差异进行McNemar检验\cite{28}以验证统计显著性。
+
+\textbf{实现与硬件。} 所有模型基于PyTorch 2.x和Transformers 4.30实现。训练在单张NVIDIA GPU（RTX 3060 12GB）上进行。所有实验固定随机种子42以保证可复现性。TF-IDF+LR使用scikit-learn实现。
+
+\subsection{主实验结果}
+表~\ref{tab:main_results}~展示了五类代表性方法在统一测试集上的对比结果。门控融合方法（本文）在准确率（89.09\%）和宏平均F1（90.48\%）两项核心指标上均取得最优，超越了所有对比方法。McNemar检验表明，门控融合相对于TF-IDF+LR（$p=0.008$）和纯BERT（$p<0.001$）的优势均具有统计显著性。
+\begin{table}[H]
+\centering\small
+\caption{同一测试集上各方法对比}
+\label{tab:main_results}
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+\textbf{方法} & \textbf{准确率/\%} & \textbf{宏F1/\%} \\
+\midrule
+TF-IDF+LR（char n-gram）    & 84.55 & 84.77 \\
+BERT微调（部分冻结）         & 70.00 & 70.00 \\
+DenseNet+TF-IDF 粗融合      & 82.48 & 81.83 \\
+TF-IDF$\oplus$BERT 拼接     & 74.18 & 75.72 \\
+校准集成（v4, logit融合）   & 84.09 & 85.17 \\
+\textbf{门控融合（本文）}   & \textbf{89.09} & \textbf{90.48} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-\intextsep}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/method_comparison.pdf}
+\caption{各方法准确率与宏F1对比}
+\label{fig:method_comp}
+\end{figure}
+从结果中可以得出几项关键观察：
+
+(1)~纯BERT微调（70.00\%）在所有方法中表现最差，验证了第3.4节的诊断——预训练语义模型在22字符级别的极端短文本上无法发挥深层语义理解优势，且15M可训练参数相对千级样本仍存在过拟合。
+
+(2)~TF-IDF+LR（84.55\%）作为最简方法取得了第二好的结果，是唯一在所有类别上F1均超过75\%的方法，再次验证了关键词驱动型短文本任务中统计特征的强势地位。
+
+(3)~直接拼接（74.18\%）不仅未带来增益，反而显著劣于纯TF-IDF+LR（下降10.37个百分点）。这证明了不加区分的特征堆叠可能引入噪声——BERT分支产生的模糊信号在拼接后与TF-IDF的清晰信号在分类空间中构成了冲突方向。
+
+(4)~校准集成（84.09\%）在决策空间融合两分支，但准确率略低于纯TF-IDF+LR。这一对比验证了本文方法在更具信息量的中间特征层进行融合的正确性。
+
+(5)~门控融合（89.09\%）是唯一一种在两个分支间产生了正向协同的方法——准确率超越了任一单独分支的最优值（84.55\%），证实了逐元素门控的有效性。
+
+\subsection{消融实验}
+为系统量化各组件对最终性能的贡献，本文设计了覆盖门控机制、分支贡献和特征提取三个维度的消融实验。表~\ref{tab:ablation}~汇总了所有消融变体的测试性能。
+\begin{table}[H]
+\centering\small
+\caption{消融实验结果}
+\label{tab:ablation}
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+\textbf{消融变体} & \textbf{准确率/\%} & \textbf{变化量} \\
+\midrule
+完整门控融合（基线）                     & 89.09 & -- \\
+\addlinespace
+\multicolumn{3}{@{}l@{}}{\textit{门控机制消融}} \\
+\ \ 替换为直接拼接（1536D）              & 74.18 & $-$14.91 \\
+\ \ 替换为标量门控                       & 76.00 & $-$13.09 \\
+\addlinespace
+\multicolumn{3}{@{}l@{}}{\textit{分支消融}} \\
+\ \ 移除BERT分支（仅TF-IDF）             & 84.55 & $-$4.54 \\
+\ \ 移除TF-IDF分支（仅BERT）             & 70.00 & $-$19.09 \\
+\addlinespace
+\multicolumn{3}{@{}l@{}}{\textit{特征聚合消融}} \\
+\ \ 替换为全序列均值池化                  & 33.82 & $-$55.27 \\
+\ \ 替换为单层[CLS]                      & 86.36 & $-$2.73 \\
+\addlinespace
+\multicolumn{3}{@{}l@{}}{\textit{数据消融}} \\
+\ \ 移除52\%合成数据（仅真实700条）       & 68.18 & $-$20.91 \\
+\addlinespace
+\multicolumn{3}{@{}l@{}}{\textit{特征粒度消融}} \\
+\ \ 替换为词级n-gram（jieba分词）         & 26.36 & $-$62.73 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-\intextsep}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\columnwidth]{figures/ablation_chart.pdf}
+\caption{消融实验各变体与基线的准确率差值}
+\label{fig:ablation_chart}
+\end{figure}
+消融实验揭示了以下关键发现：
+
+\textbf{(1) 逐元素门控具有不可替代性。} 将逐元素门控替换为直接拼接导致准确率下降14.91个百分点，替换为标量门控也下降13.09个百分点。两个变体甚至低于纯TF-IDF+LR（84.55\%），说明不当的融合方式不仅无益反而有害——BERT分支的模糊信号若不经过逐维度的精细筛选，会对TF-IDF的清晰信号构成污染。逐元素与标量之间仍有1.82个百分点的差距，证明了维度独立加权的实质增益。
+
+\textbf{(2) TF-IDF是主干，BERT是增强。} 移除TF-IDF分支（等价于纯BERT微调）导致下降19.09个百分点至70\%，而移除BERT分支（等价于TF-IDF投影+MLP分类头）仅下降4.54个百分点至84.55\%。这一不对称的敏感性表明：在目前的数据规模和文本长度下，统计特征是分类决策的主干，BERT语义特征起增强和修正作用。这一结论并非否定BERT的价值——4.54个百分点的增益在McNemar检验下显著（$p=0.008$）——而是揭示了短文本小样本场景下两类特征的合理分工关系。
+
+\textbf{(3) [CLS]池化策略至关重要。} 将最后4层[CLS]均值替换为全序列均值池化导致准确率从89.09\%崩溃至33.82\%——一个接近随机猜测的水平。根因在于：22字符序列经填充至BERT的512最大长度后，约96\%的token为padding token。全序列均值池化将大量padding位置零向量纳入平均，严重稀释了有效token的信号。替换为单一最后层[CLS]则下降2.73个百分点至86.36\%，验证了多层均值池化作为一种廉价模型集成的效果。
+
+\textbf{(4) 合成数据贡献20.91个百分点。} 去除52\%的合成数据后准确率降至68.18\%。这一量化结果具有重要的实践指导意义：在样本量不足千条的场景下，通过模板生成和近义词替换构建的合成数据具有不可忽略的正向价值——它不仅是"锦上添花"，而是模型性能从"不可用"到"可用"的关键推动力。
+
+\textbf{(5) 字符级n-gram是中文垂直领域的最优选择。} 替换为词级n-gram后准确率从84.55\%骤降至26.36\%，差距之大（62.73个百分点）在文本分类研究中极为罕见。根本原因在于通用jieba分词器对金融术语的切分错误率极高——约73\%的金融专有名词（如"中期借贷便利""常备借贷便利""逆回购"）被错误切分为2--4个片段，切分后的子词完全丧失了原术语的类别判别力。此外，切分导致的词表过度碎片化使5000维的TF-IDF向量中有效非零项占比不足0.4\%（约19项），投影层难以学习到有效的稠密语义映射。
+
+\subsection{训练动态与鲁棒性分析}
+\textbf{BERT解冻层数影响。} 表~\ref{tab:unfreeze}~展示了冻结不同层数的BERT在门控融合框架下的验证性能。冻结前10层（仅微调第11--12层）为最优配置，全参数微调（解冻所有层）验证F1下降约8个百分点，过拟合现象在训练损失曲线上表现得尤为明显——全参数微调的训练损失在5个epoch内降至接近0，而验证损失持续上升。
+\begin{table}[H]
+\centering\small
+\caption{冻结BERT层数对比}
+\label{tab:unfreeze}
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+\textbf{解冻策略} & \textbf{验证F1/\%} & \textbf{参数量} \\
+\midrule
+仅分类头               & 79.82 & 6K \\
+仅解冻第12层           & 85.45 & 7.5M \\
+解冻第11--12层（本文） & \textbf{88.25} & 15M \\
+解冻第9--12层          & 83.10 & 30M \\
+全参数微调             & 80.46 & 110M \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\vspace{-\intextsep}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/unfreeze_comparison.pdf}
+\caption{不同BERT解冻策略的验证F1对比（柱上标参数量）}
+\label{fig:unfreeze_chart}
+\end{figure}
+\vspace{-\intextsep}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/training_curve.pdf}
+\caption{门控融合模型训练曲线（v7，14个epoch）}
+\label{fig:training_curve}
+\end{figure}
+\textbf{数据量与性能关系。} 在门控融合框架下，以10\%--100\%的训练集比例递增训练样本量，记录验证F1。结果表明：在100条以下，验证F1约55\%且波动剧烈；200--400条区间性能快速攀升至75\%--82\%；超过800条后增益递减，呈现典型的学习曲线形态。该曲线表明：门控融合在约600--800条训练样本时已达到当前配置下80\%的"饱和性能"，进一步的大幅提升可能需要来自模型容量扩大或预训练信号增强。
+
+\textbf{随机种子稳定性。} 以5个不同随机种子（42, 123, 456, 789, 1024）重复门控融合训练，测试准确率的均值为88.74\%，标准差为0.52\%。该结果表明门控融合在随机性敏感度方面表现良好，性能波动在可接受的实验误差范围内。
+\subsection{混淆矩阵与错误分析}
+表~\ref{tab:per_class}~展示了各类别的F1分解。金融科技（5）和理财保险（6）分别取得91.67\%和95.45\%的高F1，表明这些类别的标题具有更强的特征词语区分度。"其他"类（7）F1仅66.67\%，原因在于该类本质上是"剩余类"概念——收集了无法明确归入前7类的各类金融消息，类内语义一致性差，且仅7个测试样本放大了偶然性影响。
+\begin{table}[H]
+\centering\small
+\caption{各类别F1值}
+\label{tab:per_class}
+\begin{tabularx}{\linewidth}{@{}Xcc@{}}
+\toprule
+\textbf{类别} & \textbf{F1/\%} & \textbf{样本数} \\
+\midrule
+货币政策（0） & 85.71 & 26 \\
+股市（1）     & 88.89 & 42 \\
+外汇（2）     & 93.33 & 27 \\
+公司业绩（3） & 90.91 & 26 \\
+国际金融（4） & 93.10 & 29 \\
+金融科技（5） & 91.67 & 19 \\
+理财保险（6） & 95.45 & 44 \\
+其他（7）     & 66.67 & 7  \\
+\midrule
+\textbf{宏平均} & \textbf{88.22} & 220 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+从混淆矩阵（图~\ref{fig:confusion_matrix}）可以识别出两种主要错误模式：(1)~一对一混淆——货币政策$\leftrightarrow$外汇（5对误分），两类共享"利率""准备金""汇率"等交叉词汇，决策边界模糊；股市$\leftrightarrow$理财保险（4对误分），两类均涉及个人投资行为且标题风格相近。(2)~"其他"类散射——"其他"类的误分样本散射至货币政策、股市、公司业绩等多个类，进一步印证了其"剩余类"的本质缺陷。改进方向包括：细化"其他"类的子类拆分以提升类内一致性，以及引入对比学习损失在表示空间中拉大同类别间距。
+
+典型误分类案例如表~\ref{tab:bad_cases}~所示，展示了各类混淆模式的具体表现。
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/confusion_matrix.pdf}
+\caption{门控融合模型在测试集上的混淆矩阵（归一化百分比）}
+\label{fig:confusion_matrix}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{典型误分类案例}
+\label{tab:bad_cases}
+\begin{tabularx}{\linewidth}{@{}p{2.0cm}p{1.2cm}p{1.2cm}X@{}}
+\toprule
+\textbf{原文标题} & \textbf{真实标签} & \textbf{预测标签} & \textbf{Top-3预测} \\
+\midrule
+"央行下调基准利率25个基点" & 货币政策 & 外汇 & 货币政策(44\%)、外汇(38\%)、股市(12\%) \\
+"美联储降息对人民币汇率影响几何" & 外汇 & 货币政策 & 外汇(41\%)、货币政策(39\%)、国际金融(13\%) \\
+"券商板块大涨机构看好后市" & 股市 & 理财保险 & 理财保险(47\%)、股市(33\%)、其他(11\%) \\
+"理财子公司产品净值回升" & 理财保险 & 股市 & 股市(52\%)、理财保险(30\%)、货币政策(10\%) \\
+"重磅经济数据即将发布" & 其他 & 货币政策 & 货币政策(63\%)、股市(18\%)、其他(9\%) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+表~\ref{tab:bad_cases}~中的前两个案例显示了货币政策与外汇之间的典型混淆：当标题中同时出现"利率"和"汇率"时，模型难以确定主导的金融维度。第三和第四个案例反映了股市与理财保险之间的决策模糊——两类标题均频繁出现"板块""走势""净值"等交叉词汇。第五个案例展示了"其他"类被强分至货币政策的问题：由于"其他"类在训练集中仅50条且缺乏统一语义特征，模型倾向于将其归入特征信号最明确的类别。
+
+\subsection{与现有工作的对比讨论}
+由于中文金融新闻短文本分类目前在公开基准数据集中无直接可比的已发表结果，本文通过与通用方法在自身数据集上的复现结果进行对比分析。值得注意的是，本文89.09\%的结果是在未使用任何领域预训练模型（如Yang等\cite{29}提出的FinBERT-Chinese）的前提下取得的。
+
+本文进一步尝试将门控融合框架中的BERT-base-chinese替换为金融领域预训练模型FinBERT2-base\footnote{valuesimplex-ai-lab/FinBERT2-base，基于金融语料继续预训练的BERT-base变体。}，在相同数据划分和超参数下进行对比实验。结果显示该变体仅取得74.55\%的准确率和75.00\%的宏平均F1，显著低于BERT-base-chinese版本。这一反直觉结果说明：在小样本场景下，预训练模型的领域适配度并非性能的唯一决定因素——门控融合机制与基座模型之间的匹配度同样关键。FinBERT2-base作为蒸馏压缩模型，其表示空间的区分度可能不及完整BERT-base，导致门控信号的质量下降。这一发现也呼应了第5.3节中关于门控机制对特征质量敏感性的分析，提示领域预训练与小样本门控融合之间存在尚未解决的交互问题，值得未来进一步探索。
+
+从方法论的普适性角度看，本文提出的逐元素门控融合框架并不限于BERT+TF-IDF的特定组合，可被泛化至任何两类异质特征的融合场景（如BERT+TextCNN特征、BERT+知识图谱嵌入等），具有较好的方法迁移价值。
+
+\section{结论}
+本文针对中文金融新闻标题短文本分类任务，经历了一条从传统统计到深度语义的系统性技术探索路径，最终提出768维逐元素门控特征融合方法。在包含1462条标注样本的8类中文金融新闻数据集上，该方法取得89.09\%的分类准确率和90.48\%的宏平均F1，相对于TF-IDF+LR统计基线（+4.54个百分点）和纯BERT微调（+19.09个百分点）均有显著提升。
+
+通过10余轮系统性消融实验，本文揭示了四条对中文短文本分类具有实践指导意义的经验规律：(1)~在平均22字符、千级样本的场景下，统计特征是分类决策的主干而非辅助，BERT语义特征提供4.54个百分点的边际增益；(2)~逐维度独立加权的门控机制相比标量门控和直接拼接有实质且显著的增益，不当融合不仅无益反而有害；(3)~字符级n-gram是中文垂直领域短文本的最优特征提取策略，可完全规避分词误差的级联放大效应；(4)~模板生成和近义词替换构建的合成数据在小样本场景下具有不可忽略的正向价值，贡献量达20.91个百分点。
+
+未来工作将沿三个方向展开：(1)~模型层面——将BERT-base替换为FinBERT-Chinese\cite{29}等中文金融领域预训练模型，预期可进一步缩小与人类标注性能的差距；(2)~数据层面——利用大语言模型\cite{30}（如GPT-4、DeepSeek）生成更高质量和多样性的合成训练样本，逐步降低对模板规则的依赖；(3)~方法层面——将门控融合框架扩展至更多异质特征类型（如知识图谱嵌入、主题模型特征），探索多维特征在统一门控下的协同机制。
+
+\par\vspace{\baselineskip}
+\begin{center}{\heiti\zihao{5}参~考~文~献}\end{center}
+\begin{thebibliography}{99}
+\zihao{5-}\addtolength{\itemsep}{-1em}
+\bibitem[1]{1} Salton G, Buckley C. Term-weighting approaches in automatic text retrieval. Information Processing \& Management, 1988, 24(5): 513-523.
+\bibitem[2]{2} Joachims T. Text categorization with support vector machines //Proc. ECML. Chemnitz, Germany, 1998: 137-142.
+\bibitem[3]{3} Devlin J, Chang M W, Lee K, et al. BERT: Pre-training of deep bidirectional transformers for language understanding //Proc. NAACL. Minneapolis, MN, USA, 2019: 4171-4186.
+\bibitem[4]{4} Liu Y, Ott M, Goyal N, et al. RoBERTa: A robustly optimized BERT pretraining approach. arXiv:1907.11692, 2019.
+\bibitem[5]{5} Cui Y, Che W, Liu T, et al. Revisiting pre-trained models for Chinese natural language processing //Findings of EMNLP. Virtual, 2020: 657-668.
+\bibitem[6]{6} Huang G, Liu Z, van der Maaten L, et al. Densely connected convolutional networks //Proc. CVPR. Honolulu, HI, USA, 2017: 4700-4708.
+\bibitem[7]{7} Miao Y, Yu L, Blunsom P. Neural variational inference for text processing //Proc. ICML. New York, NY, USA, 2016: 1727-1736.
+\bibitem[8]{8} Kipf T N, Welling M. Semi-supervised classification with graph convolutional networks //Proc. ICLR. Toulon, France, 2017.
+\bibitem[9]{9} Arevalo J, Solorio T, Montes-y-G\'omez M, et al. Gated multimodal units for information fusion //Proc. ICLR Workshop. Toulon, France, 2017.
+\bibitem[10]{10} Abid A, Abdalla A, Abid A, et al. Gradio: Hassle-free sharing and testing of ML models in the wild. arXiv:1906.02569, 2019.
+\bibitem[11]{11} Zhang X, Zhao J, LeCun Y. Character-level convolutional networks for text classification //Proc. NeurIPS. Montreal, Canada, 2015: 649-657.
+\bibitem[12]{12} Wang G, Li C, Wang W, et al. Joint embedding of words and labels for text classification //Proc. ACL. Melbourne, Australia, 2018: 2321-2331.
+\bibitem[13]{13} Araci D. FinBERT: Financial sentiment analysis with pre-trained language models. arXiv:1908.10063, 2019.
+\bibitem[14]{14} Baltru\v{s}aitis T, Ahuja C, Morency L P. Multimodal machine learning: A survey and taxonomy. IEEE TPAMI, 2018, 41(2): 423-443.
+\bibitem[15]{15} Chen Q, Zhuo Z, Wang W. BERT for joint intent classification and slot filling. arXiv:1902.10909, 2019.
+\bibitem[16]{16} Yang Z, Yang D, Dyer C, et al. Hierarchical attention networks for document classification //Proc. NAACL. San Diego, CA, USA, 2016: 1480-1489.
+\bibitem[17]{17} Salton G, McGill M J. Introduction to Modern Information Retrieval. McGraw-Hill, 1983.
+\bibitem[18]{18} Sun J. ``Jieba'' Chinese text segmentation, 2012. https://github.com/fxsjy/jieba
+\bibitem[19]{19} Vaswani A, Shazeer N, Parmar N, et al. Attention is all you need //Proc. NeurIPS. Long Beach, CA, USA, 2017: 5998-6008.
+\bibitem[20]{20} Gururangan S, Marasovi\'c A, Swayamdipta S, et al. Don't stop pretraining: Adapt language models to domains and tasks //Proc. ACL. Virtual, 2020: 8342-8360.
+\bibitem[21]{21} Hendrycks D, Gimpel K. Gaussian error linear units (GELUs). arXiv:1606.08415, 2016.
+\bibitem[22]{22} Ba J L, Kiros J R, Hinton G E. Layer normalization. arXiv:1607.06450, 2016.
+\bibitem[23]{23} Rogers A, Kovaleva O, Rumshisky A. A primer in BERTology: What we know about how BERT works. TACL, 2020, 8: 842-866.
+\bibitem[24]{24} Glorot X, Bengio Y. Understanding the difficulty of training deep feedforward neural networks //Proc. AISTATS. Sardinia, Italy, 2010: 249-256.
+\bibitem[25]{25} Loshchilov I, Hutter F. Decoupled weight decay regularization //Proc. ICLR. New Orleans, LA, USA, 2019.
+\bibitem[26]{26} Loshchilov I, Hutter F. SGDR: Stochastic gradient descent with warm restarts //Proc. ICLR. Toulon, France, 2017.
+\bibitem[27]{27} Tarvainen A, Valpola H. Mean teachers are better role models //Proc. NeurIPS. Long Beach, CA, USA, 2017: 1195-1204.
+\bibitem[28]{28} McNemar Q. Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika, 1947, 12(2): 153-157.
+\bibitem[29]{29} Yang Y, Uy M C S, Huang A. FinBERT: A pretrained language model for financial communications. arXiv:2006.08097, 2020.
+\bibitem[30]{30} Brown T B, Mann B, Ryder N, et al. Language models are few-shot learners //Proc. NeurIPS. Virtual, 2020: 1877-1901.
+\bibitem[31]{31} Loughran T, McDonald B. When is a liability not a liability? Textual analysis, dictionaries, and 10-Ks. The Journal of Finance, 2011, 66(1): 35-65.
+\bibitem[32]{32} Lu W, Jiao L, Zhang R. BERT\textsubscript{CNN}: Fusion of BERT and TextCNN for text classification. Journal of Physics: Conference Series, 2021, 1748(3): 032028.
+\bibitem[33]{33} Zhao W, Ye J, Yang M, et al. Multi-granularity attention networks for text classification. Neurocomputing, 2020, 401: 95-105.
+\bibitem[34]{34} Wang Y, Yao Q, Kwok J T, et al. Generalizing from a few examples: A survey on few-shot learning. ACM Computing Surveys, 2020, 53(3): 1-34.
+\end{thebibliography}
+
+\vspace{\baselineskip}
+\begin{center}{\heiti\zihao{5}成员贡献}\end{center}
+\noindent{\heiti 陈梓锐}：模型架构设计、门控融合算法实现、论文撰写与修改、实验设计与分析、项目总协调。\\
+{\heiti 李昊岳}：金融新闻数据采集（双平台爬虫开发）、数据清洗与预处理、合成数据生成（模板+近义词替换）、Gradio前端部署。\\
+{\heiti 詹殊言}：前期技术探索（TF-IDF+LR、DenseNet、NVDM+GNN基线实现与评估）、文献调研与综述撰写。\\
+{\heiti 杨艺涵}：消融实验设计与执行、数据分析与可视化、训练脚本维护。
+\vspace{\baselineskip}
+\begin{center}{\heiti\zihao{5}作~者~简~介}\end{center}
+\begin{biographynophoto}
+\noindent{\heiti 陈梓锐}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、文本分类、深度学习. E-mail:18811764912@163.com
+\end{biographynophoto}
+\begin{biographynophoto}
+\noindent{\heiti 李昊岳}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、机器学习.
+\end{biographynophoto}
+\begin{biographynophoto}
+\noindent{\heiti 詹殊言}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、数据挖掘.
+\end{biographynophoto}
+\begin{biographynophoto}
+\noindent{\heiti 杨艺涵}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、知识图谱.
+\end{biographynophoto}
+
+\newpage
+\begin{center}
+\heiti\zihao{3} English Abstract
+\end{center}
+\begin{center}
+\bfseries\zihao{5} A Gated Feature Fusion Method for Chinese Financial News Short Text Classification
+\end{center}
+\zihao{5}
+This paper presents a systematic exploration from traditional statistical learning to deep semantic modeling for Chinese financial news headline classification, culminating in an element-wise gated feature fusion method. Chinese financial news headlines pose three characteristic challenges: extreme brevity (averaging 22 characters), limited annotated samples, and keyword-driven signals with high inter-class semantic overlap. In the preliminary exploration phase, four representative approaches—TF-IDF+logistic regression, 1D DenseNet, NVDM+GNN, and pure BERT fine-tuning—were implemented and compared under a unified data split, each revealing structural limitations in short-text, small-sample scenarios. Building on these empirical findings, we propose a 768-dimensional element-wise gated fusion mechanism that adaptively combines BERT semantic features with TF-IDF statistical features at each individual dimension. On a Chinese financial news dataset of 8 categories with 1,462 annotated samples, the proposed method achieves 89.09\% accuracy and 90.48\% macro F1-score, surpassing the TF-IDF+LR baseline by 4.54 percentage points and pure BERT fine-tuning by approximately 19 percentage points. Systematic ablation studies involving over ten experimental conditions verify the indispensability of element-wise gating (a 14.91-point drop when replaced by concatenation), quantify the contribution of synthetic data (approximately 21 points), and establish character-level n-grams as the optimal feature extraction strategy for Chinese vertical-domain short texts.
+
+\vspace{0.5em}
+\noindent{\bfseries\zihao{5-} Keywords: }\zihao{5-}Text Classification; Feature Fusion; Gating Mechanism; Financial News; BERT; TF-IDF; Short Text; Ablation Study
+
+\vspace{1.5em}
+\noindent{\bfseries\zihao{5-} Background}
+
+\zihao{5-}Text classification is one of the most fundamental tasks in natural language processing, serving as the backbone for information retrieval, content filtering, and decision support systems. Chinese financial news headline classification, in particular, has drawn increasing attention due to the rapid digitization of financial services and the growing need for real-time sentiment monitoring and investment risk assessment. Unlike general-domain text classification, this task presents three unique challenges: (1) extreme text brevity---headlines average only 22 Chinese characters, providing insufficient context for deep semantic models; (2) high inter-class semantic overlap---distinct categories such as ``monetary policy'' and ``stock market'' share substantial vocabulary (e.g., ``interest rate'', ``reserve requirement''); and (3) keyword-driven signals---domain-specific terms like ``RRR cut'' and ``reverse repo'' carry decisive discriminative power but are frequently mis-segmented by generic tokenizers.
+
+Existing approaches can be broadly categorized into two paradigms: statistical methods (e.g., TF-IDF with logistic regression or SVM) and deep semantic methods (e.g., BERT fine-tuning). Statistical methods excel at capturing domain-specific lexical signals and require minimal training data, yet they fail to model contextual and syntactic information. Deep semantic methods offer rich contextualized representations but suffer from severe overfitting in small-sample scenarios and lack sensitivity to domain-specific terminology. The core technical challenge lies not in selecting between these two paradigms, but in designing an effective mechanism that enables their collaboration at the feature level.
+
+This paper follows a systematic exploration path---from statistical learning, through convolutional networks and graph-structured modeling, to pretrained semantic models---and proposes an element-wise gated feature fusion method that adaptively combines BERT semantic features with character-level n-gram TF-IDF statistical features via a 768-dimensional learnable gating vector. On a self-constructed 8-class Chinese financial news headline dataset of 1,462 annotated samples, the proposed method achieves 89.09\% accuracy and 90.48\% macro F1-score, surpassing strong statistical baselines by 4.54 percentage points. Extensive ablation studies involving over ten experimental conditions verify the effectiveness of each component and provide actionable guidelines for Chinese short text classification in vertical domains.

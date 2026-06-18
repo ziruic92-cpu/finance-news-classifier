@@ -1,0 +1,12 @@
+{
+  "model": "BertTfidfMultiHeadGatedFusion",
+  "loss": "focal",
+  "tfidf_max_features": 3000,
+  "ngram_range": [
+    1,
+    2
+  ],
+  "epochs": 8,
+  "best_epoch": 1,
+  "best_val_f1": 0.7637260992103098
+}

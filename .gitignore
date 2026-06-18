@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.py.class
+*.so
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Artifacts (large model weights + logs)
+artifacts/**/*.pt
+artifacts/**/*.joblib
+artifacts/**/*.npz
+
+# HuggingFace cache
+hf_cache/
+
+# Data (raw crawls - regeneratable)
+data/v2.0/raw/
+data/splits_v7/
+
+# Environment
+.env
+.venv/
+venv/
+
+# LaTeX
+*.aux
+*.log
+*.out
+*.synctex.gz
+texput.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Explicit patterns
+__pycache__/
+*.pyc
+*.pyo
+.idea/
+.vscode/
+*.log
+*.aux
+*.out
+
+# Large presentation artifact blocked by GitHub file-size limits
+survey-review.pptx

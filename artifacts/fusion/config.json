@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "tfidf_max_features": 10000,
+  "max_len": 256,
+  "block_layers": [
+    3,
+    3,
+    3
+  ]
+}

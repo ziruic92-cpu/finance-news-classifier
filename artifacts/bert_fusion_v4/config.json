@@ -1,0 +1,1 @@
+{"label_smoothing": 0.05, "lr_bert": 2e-05, "best_epoch": 1, "best_val_f1": 0.7605293176713441, "tfidf_features": 3000}

@@ -1,0 +1,111 @@
+seed: 42
+data_dir: data
+artifacts_dir: artifacts
+
+prepare:
+  random_state: 42
+  train_ratio: 0.7
+  val_ratio: 0.15
+  test_ratio: 0.15
+
+tfidf_lr:
+  max_features: 5000       # char ngram 5000 dims
+  ngram_range: [1, 3]      # char(1,3): 覆盖单字到三字词组
+  min_df: 1
+  C: 1.0
+  max_iter: 2000
+  solver: lbfgs
+
+densenet1d:
+  max_len: 256
+  vocab_max_size: 20000
+  embed_dim: 128
+  growth_rate: 32
+  block_layers: [4, 4, 4]
+  num_classes: 8
+  batch_size: 32
+  epochs: 40
+  lr: 0.001
+  weight_decay: 0.0001
+  patience: 6
+
+nvdm_gnn:
+  bow_max_features: 4000
+  latent_dim: 64
+  hidden_dim: 256
+  nvdm_epochs: 30
+  nvdm_lr: 0.001
+  knn_k: 12
+  clf_hidden: 128
+  clf_epochs: 50
+  clf_lr: 0.001
+  batch_size: 64
+  patience: 8
+
+fusion:
+  tfidf_max_features: 10000
+  tfidf_ngram_range: [1, 2]
+  tfidf_min_df: 2
+  proj_dim: 128
+  densenet_embed_dim: 128
+  densenet_growth_rate: 32
+  densenet_block_layers: [3, 3, 3]
+  max_len: 256
+  vocab_max_size: 20000
+  batch_size: 24
+  epochs: 35
+  lr_densenet: 0.0005
+  lr_tfidf_proj: 0.001
+  lr_fusion: 0.001
+  weight_decay: 0.0001
+  patience: 6
+
+bert_fusion:
+  # ── 模型架构 ──
+  tfidf_max_features: 10000      # word-level 10K 特征，匹配 TF-IDF+LR 的成功配置
+  tfidf_ngram_range: [1, 2]      # word-level ngram，比 char ngram 更适合金融关键词
+  tfidf_min_df: 2
+  max_len: 64
+  hidden_dim: 256
+  dropout: 0.3
+  freeze_bert_layers: 10
+  use_layer_aggregation: true
+
+  # ── 训练 ──
+  batch_size: 32                 # 16→32 冻结后显存释放可以翻倍
+  epochs: 25                     # 10→25 加长训练
+  lr_bert: 5e-5                  # 2e-5→5e-5 解冻层数少，lr可略高
+  lr_other: 0.002                # 0.001→0.002 非BERT部分lr提高
+  weight_decay: 0.0001
+  patience: 8                    # 3→8 给更长时间收敛
+  bert_model: bert-base-chinese
+
+  # ── 正则化 ──
+  ema_decay: 0.999               # 指数移动平均
+  use_class_weights: true        # 加权损失缓解类别不平衡
+
+distillation:
+  max_len: 128
+  batch_size: 16
+  epochs: 10
+  lr: 2e-5
+  temperature: 2.0
+  alpha: 0.5
+  patience: 3
+
+cross_attention_fusion:
+  tfidf_max_features: 15000
+  tfidf_ngram_range: [1, 2]
+  tfidf_min_df: 2
+  max_len: 128
+  num_heads: 4
+  batch_size: 16
+  epochs: 10
+  lr_bert: 2e-5
+  lr_other: 0.001
+  weight_decay: 0.0001
+  patience: 3
+
+data_augmentation:
+  aug_ratio: 0.3
+  strategy: mix

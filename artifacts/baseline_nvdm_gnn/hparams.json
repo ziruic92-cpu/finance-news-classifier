@@ -1,0 +1,6 @@
+{
+  "bow_max_features": 4000,
+  "latent_dim": 64,
+  "knn_k": 12,
+  "seed": 42
+}

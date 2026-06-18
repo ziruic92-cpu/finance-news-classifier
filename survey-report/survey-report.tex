@@ -1,0 +1,525 @@
+\documentclass[10.5pt,compsoc]{CjC}
+\usepackage{xeCJK}
+\setCJKmainfont{SimSun}
+\setCJKsansfont{SimHei}
+\xeCJKsetup{CJKmath=true,PunctStyle=plain}
+\setCJKfamilyfont{zhsong}{SimSun}
+\setCJKfamilyfont{zhhei}{SimHei}
+\newcommand{\songti}{\CJKfamily{zhsong}}
+\newcommand{\heiti}{\CJKfamily{zhhei}}
+\usepackage{etoolbox}
+% 中文字号（计算机学报标准）
+\renewcommand*{\zihao}[1]{%
+  \ifstrequal{#1}{2}{\fontsize{22pt}{28pt}\selectfont}{%
+  \ifstrequal{#1}{3}{\fontsize{16pt}{20pt}\selectfont}{%
+  \ifstrequal{#1}{4}{\fontsize{14pt}{18pt}\selectfont}{%
+  \ifstrequal{#1}{5}{\fontsize{10.5pt}{13pt}\selectfont}{%
+  \ifstrequal{#1}{5-}{\fontsize{9pt}{12pt}\selectfont}{%
+  \ifstrequal{#1}{6}{\fontsize{7.5pt}{10pt}\selectfont}{}}}}}}}
+\usepackage{indentfirst}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{cite}
+\usepackage{url}
+\usepackage[bookmarksnumbered,hidelinks]{hyperref}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{subfigure}
+\usepackage{color}
+\usepackage{xcolor}
+\usepackage{captionhack}
+\usepackage{footmisc}
+
+\graphicspath{{figures/}{../paper/figures/}}
+%% 浮动体间距压缩
+\setlength{\intextsep}{4pt}
+\setlength{\textfloatsep}{10pt}
+\setlength{\floatsep}{6pt}
+\setlength{\dbltextfloatsep}{10pt}
+\setlength{\dblfloatsep}{6pt}
+\setcounter{page}{1}
+\renewcommand{\thefootnote}{\fnsymbol{footnote}}
+\setcounter{footnote}{0}
+\renewcommand\footnotelayout{\zihao{5-}}
+
+% ---- 表格全局设置 ----
+\setlength{\tabcolsep}{3pt}
+\setlength{\abovecaptionskip}{2pt}
+\setlength{\belowcaptionskip}{2pt}
+\setlength\parindent{2em}
+
+\makeatletter
+\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}%
+    {1.5ex \@plus .2ex \@minus .1ex}%
+    {0.5ex}%
+    {\zihao{5}\heiti}}
+\renewcommand{\title}[1]{%
+  \gdef\CjC@title{{\zihao{2}\heiti #1\par}}%
+  \gdef\@title{#1}%
+}
+\renewcommand{\author}[1]{%
+  \gdef\CjC@author{{\zihao{4} #1}}%
+  \gdef\@author{#1}%
+}
+\let\CjC@abstract\@empty
+\let\CjC@keyword\@empty
+\let\CjC@doi\@empty
+\let\undefinedpagestyle\@empty
+\gdef\CjC@headevenname{}
+\gdef\CjC@headoddname{}
+\gdef\CjC@firstheadname{}
+\gdef\CjC@firstfootname{}
+\makeatother
+
+\title{文本分类技术发展综述：从规则统计到图结构与知识增强}
+\author{陈梓锐，李昊岳，詹殊言，杨艺涵}
+\date{}
+
+\begin{document}
+
+\thispagestyle{empty}
+\pagestyle{CjCheadings}
+
+\maketitle
+
+\begin{center}
+\vspace{-1em}
+{\zihao{5}\heiti （北京理工大学计算机学院，北京 100081）}
+\vspace{0.5em}
+\end{center}
+
+\par\noindent{\heiti\zihao{5-}摘\quad 要：}{\songti\zihao{5-}文本分类是自然语言处理领域最为基础且应用最为广泛的核心任务之一，其技术发展历经了规则驱动、统计学习、深度学习以及图结构与知识增强四个主要阶段的范式演进。本文系统梳理了文本分类技术七十余年的发展脉络，对各个阶段的核心算法、关键突破和代表性工作进行了全面的分析与评述。首先，阐述了基于人工规则与统计特征方法的理论基础与技术局限，包括情感词典匹配、TF-IDF特征提取、朴素贝叶斯分类和支持向量机等经典算法，分析其在小规模封闭领域的适用性。其次，深入分析了以TextCNN、一维DenseNet和Transformer/BERT为代表的深度学习方法的架构创新，重点讨论了稠密连接机制如何从网络结构层面突破传统卷积的深度瓶颈，以及预训练-微调范式如何通过迁移学习重塑文本分类的技术范式。随后，综述了基于图神经网络的结构化文本建模方法和基于检索增强生成的知识增强分类方法，系统对比了GNN、GNN+PLM、LLM上下文学习、RAG和Graph-RAG等前沿方案的技术特点与适用场景。最后，本文从方法演进的内在逻辑出发，提炼了文本分类技术发展的三条核心规律——特征表示从人工到自动、模型结构从静态到动态、知识来源从封闭到开放——并对低资源适配、多模态融合和可解释性等未来方向进行了展望。本文旨在为文本分类领域的研究者和工程实践者提供一幅清晰的技术全景图，帮助理解各阶段方法的设计动机、能力边界和应用选择。\par}
+
+\vspace{0.3em}
+\noindent{\heiti\zihao{5-}关键词：}\songti\zihao{5-}文本分类；规则匹配；统计学习；深度学习；稠密连接卷积网络；预训练语言模型；图神经网络；检索增强生成；Graph-RAG
+
+\noindent{\heiti\zihao{5-}中图分类号：}\songti\zihao{5-}TP391.1
+
+\vspace{0.5em}
+\noindent{\heiti\zihao{5-}收稿日期：}\songti\zihao{5-}2026-05-15；{\heiti\zihao{5-}修回日期：}\songti\zihao{5-}2026-06-01
+
+\zihao{5}
+
+% ============================================================
+\section{引言}
+% ============================================================
+
+文本分类（Text Classification）是自然语言处理（NLP）领域最为基础且应用最为广泛的核心任务之一。其目标是将给定的自然语言文本自动分配至预定义的类别标签体系中，属于典型的监督学习问题。随着互联网与数字化信息的持续爆炸式增长，据国际数据公司（IDC）预测，全球数据总量将在2025年达到175ZB，其中超过80\%为非结构化文本数据。新闻文章、产品评论、社交媒体帖子、政务公文、医疗记录等海量文本的涌现，使得高效、准确的自动文本分类成为信息检索、舆情监控、内容推荐、垃圾信息过滤、知识管理、金融风控等众多下游应用的基础支撑技术。
+
+文本分类技术自20世纪50年代萌芽至今，已经历了七十余年的发展历程。回顾这段历史，可以清晰地识别出四次重大的技术范式转换：(1)~1950s--1980s，以人工规则和专家知识库为主导的规则驱动阶段\cite{1}；(2)~1990s--2010s，以TF-IDF\cite{2}和传统机器学习算法为核心的统计学习阶段；(3)~2010s--2020s，以卷积神经网络\cite{3}、循环神经网络和Transformer\cite{4}为代表的深度学习阶段；(4)~2020s至今，以图神经网络\cite{5}、预训练语言模型\cite{6}和检索增强生成\cite{7}为代表的结构化与知识增强阶段。
+
+每一次范式转换的本质驱动因素都是前一阶段方法在规模化应用中所暴露的结构性局限。规则方法受限于人工知识覆盖的有限性，催生了自动统计特征的探索；统计方法受限于特征工程的浅层性，催生了端到端深度学习的需求；深度方法受限于纯序列建模对结构关系的忽视，催生了图结构建模的兴起；而闭源模型的静态知识局限，则催生了检索增强和知识图谱驱动的动态知识融合范式\cite{8}。理解这一演进的内在逻辑，对于把握文本分类乃至整个NLP领域的未来方向具有重要的理论价值和实践指导意义。
+
+本文旨在为文本分类领域的研究者和工程实践者提供一幅清晰的技术全景图。与已有综述侧重于某单一技术路线或特定应用领域不同，本文的特色在于按照技术演进的时间轴和方法论的内在关联，系统梳理了从最早期的规则匹配到最新的Graph-RAG知识增强方法之间的完整技术谱系，在每一阶段均兼顾理论基础、架构创新和适用场景分析，并力图揭示不同阶段方法之间继承、否定与融合的辩证关系。
+
+\vspace{1em}
+\noindent\begin{center}
+\begin{tikzpicture}[xscale=0.115, every node/.style={font=\zihao{5-}}]
+\draw[thick,->] (0,0) -- (70,0);
+\foreach \x/\label in {0/1950, 15/1970, 30/1990, 45/2010, 60/2020, 68/至今}
+  \draw (\x,0.1) -- (\x,-0.1) node[below] {\label};
+\filldraw[fill=blue!30] (0,0.3) rectangle (20,0.8) node[midway] {规则驱动};
+\filldraw[fill=green!30] (20,0.3) rectangle (38,0.8) node[midway] {统计学习};
+\filldraw[fill=orange!30] (38,0.3) rectangle (55,0.8) node[midway] {深度学习};
+\filldraw[fill=red!30] (55,0.3) rectangle (70,0.8) node[midway] {图/知识增强};
+\end{tikzpicture}
+\end{center}
+\vspace{1em}
+
+% ============================================================
+\section{基于规则与统计的早期文本分类方法}
+% ============================================================
+
+\subsection{文本分类问题的形式化定义}
+
+在进入方法综述之前，有必要先明确文本分类问题的标准数学形式。给定一个包含$N$个标注样本的数据集$\mathcal{D} = \{(\mathbf{x}_i, y_i)\}_{i=1}^{N}$，其中$\mathbf{x}_i = (w_1, w_2, \dots, w_{|\mathbf{x}_i|})$为第$i$个文本的词汇序列，$y_i \in \mathcal{Y} = \{1, 2, \dots, C\}$为对应的类别标签。文本分类任务旨在学习一个映射函数$f: \mathcal{X} \rightarrow \mathcal{Y}$，使得对于任意新文本$\mathbf{x}$，$f(\mathbf{x})$能够准确地预测其类别标签。当$C=2$时称为二分类，$C>2$时称为多分类，允许一个文本同时属于多个类别时称为多标签分类。
+
+评价指标方面，准确率（Accuracy）适用于类别均衡的场景；在类别不均衡时，精确率（Precision）、召回率（Recall）和F1值的宏平均/微平均更为合理。对于二分类，AUC-ROC曲线下面积是综合评估排序质量的重要指标\cite{9}。
+
+\subsection{基于人工规则的文本分类方法}
+
+\subsubsection{词典匹配法}
+
+基于人工规则的文本分类是文本自动分类技术的起点，其核心思想可以概括为"先有人工，再有智能"——完全依靠领域专家的人工知识和经验来构建分类逻辑。最具代表性的方法是情感词典匹配法\cite{10}：专家预先构建正面情感词库和负面情感词库（各含数千个词条），对输入文本进行分词后统计两库的命中频次，根据正负得分之差或比值判定文本的情感倾向。在中文场景下，HowNet情感词典、NTUSD（NTU Sentiment Dictionary）和大连理工大学中文情感词汇本体库\cite{11}是三个最具影响力的开放情感词典资源。
+
+词典匹配法在早期的产品评论分析、舆情粗筛等场景中发挥了实用价值，但其核心局限有三：词典构建依赖专家知识且覆盖面有限；无法处理否定、程度修饰、反讽等复杂语言现象；词典需要持续维护更新以适应语言的动态演化。实践中，词典匹配法的准确率通常不超过60\%--70\%，在处理复杂语境时进一步下降。
+
+\subsubsection{关键词匹配法}
+
+新闻主题分类领域则广泛采用关键词匹配法：为每个主题类别预定义一组关键词（如"货币政策"类包含"降准""加息""利率""准备金"等），通过计算文本对各组关键词的覆盖度确定最匹配的主题类别。可以视为一种简化的最近邻规则。关键词匹配法在小规模、界定清晰的领域内可以取得可用效果，但泛化能力极差——新主题的涌现需要专家重新定义关键词集，关键词间的语义关联和同义替换完全无法处理。
+
+\subsection{基于统计特征的分类方法}
+
+\subsubsection{TF-IDF特征提取}
+
+TF-IDF（Term Frequency-Inverse Document Frequency）\cite{2}是文本特征工程领域最为经典且至今仍在广泛使用的统计特征提取技术。其核心直觉是：一个词语在某文档中的重要性与其在该文档中出现的频率（TF）成正比，与它在整个语料库中出现的文档频率（DF）成反比。数学定义为：
+
+\begin{equation}
+\text{TF-IDF}(t, d) = \text{TF}(t, d) \times \log\frac{N}{|\{d' \in \mathcal{D}: t \in d'\}|}
+\end{equation}
+
+其中$\text{TF}(t, d)$为词$t$在文档$d$中的词频（通常经次线性缩放$\log(1+\text{tf})$以抑制高频词），分母为包含$t$的文档数（逆文档频率，IDF）。TF-IDF本质上给出了一种无监督的词汇重要性加权方案，其设计隐含了一个合理的假设：一个词的重要性与它在单个文档中的局部频率正相关，与它在整个语料中的全局频率负相关。
+
+将TF-IDF应用于文本分类的标准流程为：文本预处理（分词/去停用词）→ 构建TF-IDF向量化器（基于训练集拟合IDF）→ 将每篇文档映射为稀疏特征向量 → 送入分类器。由于TF-IDF向量通常在数万维且高度稀疏（>99\%为零），实践中常使用截断SVD或特征选择进行降维。
+
+\subsubsection{朴素贝叶斯分类器}
+
+朴素贝叶斯（Na\"ive Bayes）\cite{12}是早期统计文本分类中最经典、工程价值最高的算法。其"朴素"之处在于假设文本中各词汇在给定类别条件下的概率分布相互独立，即：
+
+\begin{equation}
+P(y=c|\mathbf{x}) \propto P(y=c) \prod_{t \in \mathbf{x}} P(w_t|y=c)
+\end{equation}
+
+尽管词汇独立性假设在现实中显然不成立（"深度"与"学习"高度共现），朴素贝叶斯在文本分类任务上却出人意料地表现良好。原因在于：虽然估计的概率值有偏，但各类别的排序（argmax）通常正确——在分类决策层面，有偏但一致的排序已足够。
+
+朴素贝叶斯在中文新闻分类中可取得75\%--85\%的准确率（取决于类别数和数据规模），其训练仅需单次遍历统计各类别下的词频，时间和空间复杂度均为$O(|\mathcal{V}| \cdot C)$，是效率最高的文本分类算法之一。然而，词汇独立性假设限制了其对词序和语境的建模能力，在面对"不好"（否定词翻转情感）等组合时容易出错。
+
+\subsubsection{支持向量机与逻辑回归}
+
+在TF-IDF特征化之后，支持向量机（SVM）\cite{13}是2010年前后文本分类领域的"王者"方法。通过核技巧（特别是线性核在文本上的高效性），SVM可以学习高维特征空间中的最大间隔分类超平面，天然适合文本的稀疏高维特性。逻辑回归\cite{14}则以概率化的softmax输出和多分类的自然扩展见长，在可解释性方面优于SVM。
+
+统计学习阶段的方法共同构成了文本分类从"手工规则"到"数据驱动"的第一次范式转换。其核心进步在于用自动统计替代了人工规则，但仍存在两大局限：特征工程依赖人工设计（n-gram范围、降维方法、特征选择策略均需人工决定），且浅层线性模型无法捕捉非线性语义关系。
+
+% ============================================================
+\section{深度学习驱动的文本分类方法}
+% ============================================================
+
+\subsection{从词向量到文本表示}
+
+深度学习文本分类的起点是词嵌入（Word Embedding）技术。Word2Vec\cite{15}的Skip-gram和CBOW模型通过自监督学习将词汇映射为低维稠密向量（通常100--300维），首次实现了"语义相似即向量相近"——$\mathbf{v}_{\text{king}} - \mathbf{v}_{\text{man}} + \mathbf{v}_{\text{woman}} \approx \mathbf{v}_{\text{queen}}$成为了NLP领域最著名的向量类比。相比TF-IDF的高维稀疏表示，词嵌入具有三大结构性优势：低维稠密（100--300维 vs 5000--50000维）、语义连续（相似词语向量相近）和可迁移（预训练词向量可直接用于下游任务）。
+
+将词嵌入序列合成为文档级别的固定维表示是深度学习文本分类需要解决的首要问题。最简单的方案是对所有词向量取平均（Average Pooling），但该方法完全丢失了词序信息——"A胜过B"与"B胜过A"在平均池化后向量完全相同。这一根本缺陷催生了更复杂序列编码方案的需求。
+
+FastText\cite{39}（Joulin et al., 2017）提出了一种兼具效率和性能的文本分类方案：将词嵌入的平均池化与层次softmax结合，在保持接近深度模型精度的同时将训练速度提升数个数量级。FastText的核心创新在于利用子词（subword）n-gram信息增强词表示，使其对形态丰富的语言和拼写变体具有天然鲁棒性。在短文本分类场景下，FastText因其对词序不敏感但计算极快的特点，在实践中常作为基准方法使用。
+
+\subsection{TextCNN：卷积网络文本建模}
+
+TextCNN\cite{3}是深度学习文本分类从零到一的标志性工作。其核心设计极其简洁：在词嵌入矩阵上应用多个不同尺寸的一维卷积核（如2、3、4-gram卷积），每个卷积核经最大池化后拼接为固定长度的文档向量，最后经全连接层分类。公式为：
+
+\begin{equation}
+c_i = \max_{j} \left(\sum_{k=1}^{h} \mathbf{W}_k \cdot \mathbf{e}_{j+k-1} + b\right)
+\end{equation}
+
+其中$h$为卷积核尺寸，$\mathbf{e}_j$为第$j$个词的嵌入向量，$c_i$为第$i$个卷积核经最大池化后的标量输出。TextCNN的成功验证了一个重要洞见：在文本分类任务中，局部n-gram模式的检测（而非完整句子的语法解析）是分类决策的核心，卷积+最大池化的组合恰好高效地实现了这一功能。
+
+然而TextCNN的结构性局限也十分明显：其深度通常仅1--2层，无法构建深层表示；卷积核尺寸固定，对长程依赖（如首尾呼应的修辞结构）无能为力；梯度消失问题在加深网络时严重制约性能。
+
+\subsection{RNN与注意力机制的引入}
+
+在TextCNN利用卷积提取局部n-gram模式的同时，另一条技术路线致力于通过循环结构建模文本的序列依赖关系。长短时记忆网络（LSTM）和门控循环单元（GRU）通过引入门控机制（输入门、遗忘门、输出门）有效缓解了传统RNN的梯度消失问题，使得网络能够捕捉数十个时间步的长程语义依赖。在文本分类中，双向LSTM（BiLSTM）通过前向和后向两个方向的隐状态拼接，为每个词同时编码"上文"和"下文"的上下文信息，在情感分类、主题标注等任务上取得了当时最优的效果。
+
+然而，RNN系列方法在文本分类中同样面临根本性局限：(1)~序列的串行计算特性使其无法并行化，训练和推理速度显著慢于卷积模型；(2)~随着序列长度增长，即使有门控机制，远距离信息的衰减仍然存在；(3)~对于短文本分类任务，RNN的序列建模能力难以充分发挥——平均22字符的标题中，词与词之间的依赖距离通常不超过5个词，LSTM的长期记忆机制在此场景下无法体现价值。这些局限催生了更高效的序列编码方案的探索，而注意力机制\cite{4}的提出最终从根本上替代了循环结构。
+
+注意力的核心思想是"让模型学会关注输入序列中的哪些部分是重要的"。对于分类任务中的"降准利好股市"这样的短文本，注意力层可以自动学习到"降准"和"股市"这两个词对分类决策的贡献最大，而"利好"作为语法功能词权重较低。相比于RNN需要将整个序列的信息压缩到最后一个隐状态中，注意力机制为每个位置建立了与所有其他位置的直接连接，从根本上解决了长程依赖问题。Bahdanau注意力\cite{33}首次将注意力机制引入神经机器翻译，证明了注意力在序列建模中的有效性；Luong注意力\cite{34}进一步提出了全局与局部两种注意力变体，提升了计算效率。这些工作为Transformer\cite{4}的诞生奠定了基础。
+
+\subsection{一维DenseNet：稠密连接的深度突破}
+
+DenseNet\cite{16}的提出从根本上改变了卷积网络的设计哲学。传统卷积网络的信息流是逐层向前的（$x_l = H_l(x_{l-1})$），深层接收到的信息仅来自紧邻的前一层。DenseNet的稠密连接机制则让每一层直接接收前面所有层的特征图作为输入，同时将自身输出传递给后续所有层：
+
+\begin{equation}
+\mathbf{x}_l = H_l([\mathbf{x}_1, \mathbf{x}_2, \dots, \mathbf{x}_{l-1}])
+\end{equation}
+
+其中$[\cdot]$表示通道维度的拼接，$H_l$为组合函数（BatchNorm $\rightarrow$ ReLU $\rightarrow$ Conv1D）。稠密连接的核心设计参数是增长率（Growth Rate）$k$——每层仅新增$k$个特征图（通常$k=12$或$24$），所有旧特征图通过拼接（而非相加）传递至后续层，实现了特征的全链路复用。
+
+对比传统CNN和ResNet\cite{17}，DenseNet在文本分类任务上具有四项独特优势：
+
+(1)~\textbf{梯度流动。} 由于每一层都直接连接至最终的分类损失（通过后续层的传递），梯度信号可以沿多条路径无衰减地传播至任意浅层，从根本上消除了梯度消失问题。ResNet的残差连接仅跨一层（$x_l = F(x_{l-1}) + x_{l-1}$），而DenseNet跨所有层，梯度路径的多样性是ResNet的指数倍。
+
+(2)~\textbf{特征复用。} 低层提取的局部n-gram特征被高层直接访问，无需经过中间层的非线性变换，避免了信息在层层传递中被扭曲稀释。从信息瓶颈理论的角度，拼接操作（而非相加）保留了各层特征的原始语义。
+
+(3)~\textbf{参数高效。} 在相同深度下，DenseNet的参数量约为传统CNN的1/2--1/3，因为每层仅需处理极少数量的新增特征图（$k$个），且过渡层（Transition Layer）的$1\times1$卷积进一步压缩通道数。
+
+(4)~\textbf{长文本建模。} 随着网络加深，DenseNet的感受野随层数线性增长，可以覆盖数十个词的长程n-gram模式，在长文本情感分析、主题分类等任务中较TextCNN取得3\%--6\%的绝对准确率提升。
+
+\subsection{BERT与预训练-微调范式}
+
+2018年BERT（Bidirectional Encoder Representations from Transformers）\cite{6}的提出将文本分类推向了全新的技术高度。BERT的核心架构为多层Transformer编码器，通过两个预训练任务——掩码语言模型（Masked Language Model, MLM）和下一句预测（Next Sentence Prediction, NSP）——在海量无标注语料上学习深层双向的语境化文本表示。
+
+与Word2Vec等静态词向量（每个词的表示固定不变）的本质区别在于，BERT产生的是\textbf{上下文相关}的表示——同一个词在不同句子中的向量不同。例如，"苹果很好吃"与"苹果发布了新手机"中的"苹果"，在BERT的不同层中会被赋予截然不同的向量表示。这一特性使BERT能够捕捉传统方法无法触及的深层语义，包括一词多义消歧、句法依存和指代消解。
+
+在文本分类的下游应用中，BERT的典型使用范式为"预训练+微调"：在预训练权重的基础上，添加一个随机初始化的分类头（通常取[CLS]标记的顶层隐藏向量经线性变换），以较小的学习率（$2\times10^{-5}$--$5\times10^{-5}$）在整个标注数据集上进行端到端微调。后续工作如RoBERTa\cite{18}、ALBERT\cite{19}等在训练策略和模型效率上进一步改进了BERT范式。在中文场景下，CLUE\cite{37}基准和FewCLUE\cite{38}小样本基准为中文文本分类提供了标准化的评测体系。
+
+然而BERT并非文本分类的"万能解药"。在特定场景——尤其是短文本（显式上下文信号不足）、小样本（过参数化导致过拟合）、领域特异性强（通用预训练语料与目标领域分布偏移大）——下，BERT可能不如精心调优的传统方法\cite{20}。一项在中文金融新闻短文本8分类上的系统实验表明，纯BERT微调（部分冻结）的准确率（70\%）显著低于字符级n-gram TF-IDF+LR（84.55\%），这一"反直觉"的结果揭示了预训练模型在特定条件下的结构性局限。
+
+% ============================================================
+\section{基于结构与知识增强的前沿方法}
+% ============================================================
+
+\subsection{图神经网络文本分类}
+
+传统深度学习方法将文本视为独立的序列，忽视了文档之间的结构关系——例如，两篇关于同一事件的新闻在内容上高度关联，一篇文档引用的另一篇文档提供了关键的背景信息。图神经网络（Graph Neural Network, GNN）\cite{5}通过将文本语料显式建模为图结构，使信息可以在相关文档之间传播和聚合，补足了纯序列建模的结构盲区。
+
+在文本分类中，GNN的典型应用流程为：(1)~构图——将文档和词汇作为两种类型的节点，基于词频-逆文档频率或PMI等统计量构建词-文档异质图的边权重；(2)~消息传递——图卷积层对每个节点聚合其邻居的特征表示，经典GCN\cite{5}的层间传播公式为：
+\begin{equation}
+\mathbf{H}^{(l+1)} = \sigma\bigl(\tilde{\mathbf{D}}^{-\frac{1}{2}} \tilde{\mathbf{A}} \tilde{\mathbf{D}}^{-\frac{1}{2}} \mathbf{H}^{(l)} \mathbf{W}^{(l)}\bigr)
+\end{equation}
+其中$\tilde{\mathbf{A}} = \mathbf{A} + \mathbf{I}$为添加自环的邻接矩阵，$\tilde{\mathbf{D}}$为其度矩阵；(3)~读出——经过2--3层图卷积后，文档节点的最终表示送入分类器。
+
+GNN在文本分类中的优势场景是"数据量小但文档间关系密集"——例如法律文书引用网络、学术论文引文图和社交媒体转发/回复图\cite{21}。在这些场景中，邻居文档的标签为分类提供了额外的结构信号。然而，GNN的性能高度依赖图的质量\cite{22}：在文档关系稀疏或噪声大的场景下（如金融新闻标题间缺少显式的引用/回复关系），k-NN构建的图边中可能有相当比例连接了不同类别的文档，图卷积退化为噪声传播。
+
+此外，GNN在文本分类中还面临一个根本性的结构瓶颈——\textbf{过平滑问题（Over-smoothing）}\cite{35}。图卷积的本质是拉普拉斯平滑的低通滤波操作：每经过一层图卷积，节点的表示向其邻近节点"平均"一次。当网络加深至3层以上时，所有节点的表示趋近于同一常数向量，分类性能急剧下降。这一现象在短文本分类中尤为严重——短文本的图结构本身稀疏且噪声大，过平滑使本已微弱的判别信号被进一步稀释。文献\cite{36}的研究表明，在文档图上4层GCN的节点表示互信息接近于0，性能劣于2层网络。解决过平滑的主流策略包括残差连接、跳跃知识网络（Jumping Knowledge）和PairNorm正则化等。
+
+\subsection{GNN与预训练语言模型融合}
+
+GNN与预训练语言模型（PLM）的融合代表了结构建模与语义建模的统一趋势\cite{23}。现有方案可归为两个大类：
+
+(1)~\textbf{PLM辅助GNN。} 使用BERT等PLM生成文档的初始节点特征（替代TF-IDF或词袋向量），然后在图结构上执行GNN的消息传递。PLM提供的语境化表示大幅提升了节点特征的语义质量，弥补了TF-IDF在语义消歧上的不足。
+
+(2)~\textbf{GNN增强PLM。} 在图结构上训练的GNN嵌入被注入PLM内部的注意力层或输出层\cite{24}，使PLM在编码文本时"感知"文档在整个语料图中的位置和结构角色。该方法理论上更优雅，但工程复杂度和训练开销显著增加。
+
+在实际应用中，PLM$\rightarrow$GNN的串行方案（先PLM编码，后GNN传播）因其模块化和易实现性而更为常见。需要注意的是，两阶段训练可能导致PLM的语义表示在GNN传播后向图结构信息偏移，造成原始语义信号的衰减——这是一个值得深入研究的开放问题。
+
+\subsection{大语言模型与上下文学习}
+
+以GPT-3\cite{25}、GPT-4\cite{26}和DeepSeek-V3\cite{27}为代表的大语言模型（LLM）将文本分类推向了"提示工程"与"上下文学习"（In-Context Learning）的新范式。在这一范式下，无需任何训练样本或梯度更新，仅通过在提示词中提供任务描述和若干示例（few-shot prompting），LLM便能直接完成分类推理。对于简单的分类任务（如情感二分类），GPT-4在8-shot设置下已可接近甚至超过经过完整微调的小模型。
+
+然而，LLM方案在文本分类的实际落地中面临三大瓶颈：
+
+(1)~\textbf{知识封闭性与幻觉。} LLM的知识截至训练数据截止日期（knowledge cutoff），无法获取训练后的新信息。更严重的是，当LLM缺乏相关知识时，倾向于"编造"看似合理的内容（幻觉）\cite{28}，这对金融、法律、医疗等高风险领域的分类构成不可接受的质量风险。
+
+(2)~\textbf{上下文窗口限制。} 尽管上下文窗口已扩展至128K乃至1M token，但对于需要参考大量背景文档的细粒度分类任务，将所有相关信息塞入提示词既不经济也不实际。
+
+(3)~\textbf{缺乏显式结构感知。} LLM以扁平序列为信息载体，无法直接感知文档之间的图结构关系，而这些关系在某些分类任务中（如法律文书中"先例引用"对判决分类的影响）至关重要。
+
+\subsection{检索增强生成}
+
+检索增强生成（Retrieval-Augmented Generation, RAG）\cite{7}通过引入外部知识库的检索步骤，在生成/分类前为模型提供与当前输入相关的上下文文档，有效缓解了LLM的知识封闭性问题。RAG的数学框架基于对检索概率和生成概率的联合建模：
+
+\begin{equation}
+P(y|\mathbf{x}) = \sum_{\mathbf{z} \in \text{Top-}K} P(\mathbf{z}|\mathbf{x}) \cdot P(y|\mathbf{x}, \mathbf{z})
+\end{equation}
+
+其中$\mathbf{z}$为从外部知识库中检索到的相关文档片段，$P(\mathbf{z}|\mathbf{x})$为检索模型给出的相关性得分，$P(y|\mathbf{x}, \mathbf{z})$为LLM在给定上下文$\mathbf{z}$后的类别概率。
+
+在文本分类任务中，RAG的应用主要沿三条路径展开\cite{29}：(1)~生成式分类——LLM基于检索到的相关文档直接生成类别标签文本，适用于开放类别体系或标签定义动态变化的场景；(2)~判别式增强——检索到的文档被编码为额外的特征向量，与输入文本的特征向量在中间层进行融合；(3)~后验校正——LLM先独立给出初步分类结果，然后基于检索到的相关文档对初步预测进行核实和校正，形成"预测$\rightarrow$检索$\rightarrow$校正"的迭代闭环。
+
+\subsection{Graph-RAG：结构化检索与知识推理}
+
+Graph-RAG\cite{8}是RAG框架的最新迭代，代表了从"扁平文档检索"向"结构化知识推理"的范式提升。传统RAG将检索结果视为独立的文档片段列表，忽视了各片段之间的语义关联。Graph-RAG的核心创新在于：在检索步骤之后，将检索到的文档片段基于共指、引用、主题等关系构建为临时的局部知识图谱，使后续的生成/分类过程能够利用图上的结构化推理。知识图谱的引入为检索结果赋予了三种传统RAG不具备的能力：(1)~关系推理——通过图上的多跳路径发现间接关联；(2)~消歧——通过实体节点在知识图谱中的位置区分同名词的不同指代；(3)~证据链——通过路径追踪为分类决策提供可追溯的推理依据。
+
+从文本分类的技术发展视角看，Graph-RAG是图结构建模（GNN时代）与检索增强（RAG时代）的合流：它同时继承了GNN的结构化表征能力和RAG的动态知识获取能力，代表了当前文本分类技术发展的前沿方向。其主要技术挑战包括大规模知识图谱的实时构建效率、异质知识来源的一致性对齐以及多跳推理的计算复杂度控制。
+
+% ============================================================
+\section{主流方法对比与演进规律}
+% ============================================================
+
+\subsection{方法矩阵对比}
+
+表~\ref{tab:method_comparison}~从特征表示、知识来源、样本需求和计算成本四个核心维度对上述各阶段方法进行了系统对比。
+
+\begin{table}[H]
+\centering
+\small
+\caption{文本分类各阶段方法多维度对比}
+\label{tab:method_comparison}
+\begin{tabularx}{\linewidth}{@{}Xp{1.5cm}p{1.5cm}p{1.0cm}p{1.2cm}@{}}
+\toprule
+\textbf{方法} & \textbf{特征表示} & \textbf{知识来源} & \textbf{样本需求} & \textbf{推理成本} \\
+\midrule
+规则/词典      & 人工特征（词典命中）  & 封闭（专家） & 0 & 极低 \\
+TF-IDF+NB     & 稀疏统计（词频）    & 封闭（语料） & 百--千 & 低 \\
+TF-IDF+SVM    & 稀疏统计+最大间隔  & 封闭（语料） & 千 & 低 \\
+TextCNN       & 稠密语义（词向量）  & 封闭（语料） & 千--万 & 低 \\
+DenseNet1D    & 稠密语义（深层复用）& 封闭（语料） & 千--万 & 中 \\
+BERT微调       & 语境化（双向预训练）& 封闭（预训练+语料）& 千--万 & 高 \\
+GNN           & 结构+语义（图传播）& 封闭（语料结构）& 百--千 & 中 \\
+LLM提示       & 通用知识（大规模预训练）& 封闭（训练截止）& 0--几十 & 极高 \\
+RAG           & 动态增强（检索+生成）& 开放（外部知识库）& 0--几十 & 极高 \\
+Graph-RAG     & 结构知识（检索+知识图谱）& 开放（知识图谱）& 0--几十 & 极高 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{技术演进的三条核心规律}
+
+回顾文本分类七十余年的技术演进，可以提炼出三条具有普适性的核心规律：
+
+\textbf{规律一：特征表示从人工到自动。} 早期方法依赖人工定义的特征（词典、关键词），统计方法实现了特征的自动化但仍在人工设计的框架内（n-gram范围、TF-IDF加权方案），深度学习的嵌入层和预训练模型最终实现了特征的完全端到端学习。每一阶段的进步都伴随特征表示质量的跃升以及人工干预程度的降低。
+
+\textbf{规律二：模型结构从静态到动态。} 规则和统计方法使用固定的分类决策流程（规则匹配、线性分类器），卷积和循环网络学习固定的函数映射（训练后参数不变），而RAG和Graph-RAG根据输入动态检索和构建推理上下文，实现了"按需获取知识"的动态决策。门控融合\cite{20}中的逐元素自适应加权，在特征融合层面体现了相同的思想。
+
+\textbf{规律三：知识来源从封闭到开放。} 传统方法的"知识"局限于训练语料本身（统计相关性、词共现），BERT等预训练模型将知识边界扩展至海量无标注语料（语言知识），而RAG和Graph-RAG进一步将知识来源开放至外部的结构化知识库。这一演进直接对应了分类准确率的天花板提升——从60\%（规则）到85\%（统计）到90\%+（预训练）到当前在特定任务上接近人类水平（RAG增强的LLM）。
+
+\subsection{方法选择的实践指导}
+
+基于上述对比分析，针对不同的应用场景给出以下实践建议：(1)~极低资源场景（样本数$<$100，无GPU）：词典匹配+规则为主，辅以TF-IDF+朴素贝叶斯作为统计补充；(2)~小样本垂直领域（100--1000条，有GPU）：TF-IDF+LR/SVM是强基线，若有预训练模型可尝试冻结底层+微调顶层的BERT，门控融合类方法可在统计基线之上获得额外增益；(3)~通用领域中等样本（1000--10000条）：BERT微调通常是默认首选；(4)~大样本通用领域（$>$10000条）：BERT微调或从零训练的专用模型均可取得优异效果；(5)~知识密集型/动态知识场景：RAG/Graph-RAG是当前最优选择。
+
+% ============================================================
+\section{极短文本分类的挑战与融合方法}
+% ============================================================
+
+极短文本——通常指平均长度在20--30字符以内的文本片段，如新闻标题、搜索查询、产品名称、社交短文本——构成了一类特殊的文本分类场景，其面临的挑战在性质上与长文档分类截然不同。
+
+\textbf{核心困境。} 极短文本的统计特征呈现出与长文本不同的模式：(1)~上下文稀疏——单个词在文本中的出现频次低（通常为1），词共现统计不稳定，传统TF-IDF向量中有效非零项占比通常不足5\%；(2)~类别间词汇重叠度高——"降准""CPI""利率"等金融术语频繁出现在多个类别的标题中，使得基于词频的统计分类器面临严重的决策歧义；(3)~分词误差被极度放大——22字符的标题中一次分词错误就可能导致关键术语的完全丢失，如图3.2节所述jieba分词在金融术语上约73\%的错误率直接导致了从84.55\%到26.36\%的性能断崖式下跌。
+
+\textbf{预训练模型的困境。} 以BERT为代表的预训练模型虽然在长文本分类中取得了显著优势，但在极短文本场景下存在结构性弱点。预训练模型深层次的语义理解能力依赖于足够的上下文——MLM预训练任务在掩码词周围需要至少5--10个词的上下文窗口才能建立有效的预测信号。当输入序列仅为10--15个有效词时，自注意力机制中各位置两两交互的计算依然执行，但每个位置获得的上文信息量不足以支撑深层次的语言推理。实验结果表明\cite{20}，纯BERT微调在22字符的中文金融新闻标题上仅取得70.00\%的准确率，远低于字符级n-gram TF-IDF+LR的84.55\%。
+
+\textbf{统计与语义融合的破局方向。} 针对极短文本的核心矛盾——统计特征效率高但丢失语境，语义特征理解深但受限于上下文稀疏——近年来出现了两种主要的突破路径：
+
+(1)~\textbf{特征级融合。} 在中间表示层将统计特征与语义特征进行自适应融合。代表性工作\cite{20}提出了768维逐元素门控融合方法：将TF-IDF统计向量经线性投影至768维后，与BERT的768维语义表示通过可学习门控向量的每一维独立加权融合。该方法在中文金融新闻8分类上取得89.09\%的准确率，较纯TF-IDF+LR提升4.54个百分点，较纯BERT微调提升19.09个百分点，验证了统计与语义两类异质特征在极短文本场景下的互补可行性。
+
+(2)~\textbf{检索增强。} 在分类过程中引入外部知识库的检索步骤，为分类提供与当前输入相关的背景上下文。这一路径与本文第4.4节讨论的RAG框架一脉相承：对于极短文本，检索步骤实质上起到了"上下文补全"的作用——将平均22字符的标题扩展为包含相关新闻全文、知识库条目等丰富上下文的输入。Graph-RAG在此基础上进一步利用知识图谱的结构化关系进行多跳推理，在需要跨文档知识整合的分类场景中展现出独特优势。
+
+这两种路径并非互斥：特征级融合和检索增强分别从"融合已有特征"和"获取外部知识"两个互补维度应对极短文本的挑战。将二者结合——在检索增强框架内使用门控融合作为分类器——是未来极短文本分类的有前景的研究方向。
+
+% ============================================================
+\section{未来展望}
+% ============================================================
+
+基于当前技术发展的趋势和未解决的问题，文本分类领域在以下几个方向具有广阔的研究前景：
+
+\textbf{(1) 低资源与小样本适配。} 尽管LLM在零样本/少样本设置下取得了令人瞩目的结果，但多数垂直领域（医疗、法律、金融）缺乏高质量的少样本示例构建资源，且LLM的推理成本对于大规模实时分类场景过高\cite{30}。研究小参数量的专用模型如何在几十到几百条标注样本下取得可用性能，仍具有迫切的现实需求。
+
+\textbf{(2) 多模态文本分类。} 社交媒体帖子往往同时包含文本、图片、表情符号和话题标签，仅基于文本分类会丢失大量判别信息。视觉-语言预训练模型（如CLIP\cite{31}）为多模态分类提供了新的基线。
+
+\textbf{(3) 动态与增量分类。} 现实世界中的类别体系并非静态不变：新的主题和事件类型持续涌现，旧类别可能逐渐消亡。增量学习方法、开放类别检测和终身学习是该方向的核心研究问题。
+
+\textbf{(4) 可解释性与可信度。} 在高风险决策场景（如金融风控、医疗辅助诊断），仅输出分类标签远远不够——模型需要解释其决策的依据。注意力权重可视化、基于扰动的特征归因和反事实解释是该方向的主要方法论。
+
+\textbf{(5) 效率优化。} 随着模型规模的增长，推理延迟和部署成本成为产业应用的瓶颈。知识蒸馏（大模型$\rightarrow$小模型）\cite{32}和模型量化等技术在文本分类专用模型上的适配和优化，是推动先进方法落地的重要工程方向。
+
+% ============================================================
+\section{结论}
+% ============================================================
+
+本文系统综述了文本分类技术从规则驱动到知识增强的完整发展历程。各阶段方法在不同场景下各具优势，不存在一种方法在所有维度上全面占优。研究者和工程实践者应根据具体任务的样本规模、领域特性、资源和延迟约束进行综合权衡。
+
+从更宏观的视角审视，文本分类技术的演进揭示了人工智能技术发展的一个普遍规律：每一代方法的局限成为下一代方法的出发点。规则方法的有限覆盖性催生了统计特征自动提取；统计特征的浅层性催生了深度语义建模；纯序列建模对结构关系的忽视催生了图神经网络；闭源模型的知识静态性催生了检索增强与知识图谱融合。当前，Graph-RAG正试图统一结构化推理与动态知识获取，而这一范式本身也必然有其局限性——这些局限将成为下一轮技术创新的起点。
+
+对中文文本分类而言，除了上述普适性趋势外，还需要特别关注中文特有的语言学挑战：分词歧义、字符级别的丰富语义、专有名词识别困难以及垂直领域术语的快速演化。这些挑战使得针对中文的文本分类方法创新仍然具有独特的学术价值和广阔的研究空间。
+
+% ============================================================
+% 参考文献
+% ============================================================
+\begin{center}{\heiti\zihao{5}参~考~文~献}\end{center}
+\begin{thebibliography}{99}
+\zihao{5-}\addtolength{\itemsep}{-1em}
+
+\bibitem[1]{1} Salton G, McGill M J. Introduction to Modern Information Retrieval. McGraw-Hill, 1983.
+
+\bibitem[2]{2} Salton G, Buckley C. Term-weighting approaches in automatic text retrieval. Information Processing \& Management, 1988, 24(5): 513-523.
+
+\bibitem[3]{3} Kim Y. Convolutional neural networks for sentence classification //Proceedings of the 2014 Conference on Empirical Methods in Natural Language Processing (EMNLP). Doha, Qatar, 2014: 1746-1751.
+
+\bibitem[4]{4} Vaswani A, Shazeer N, Parmar N, et al. Attention is all you need //Advances in Neural Information Processing Systems (NeurIPS). Long Beach, CA, USA, 2017: 5998-6008.
+
+\bibitem[5]{5} Kipf T N, Welling M. Semi-supervised classification with graph convolutional networks //Proceedings of the 5th International Conference on Learning Representations (ICLR). Toulon, France, 2017.
+
+\bibitem[6]{6} Devlin J, Chang M W, Lee K, et al. BERT: Pre-training of deep bidirectional transformers for language understanding //Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL). Minneapolis, MN, USA, 2019: 4171-4186.
+
+\bibitem[7]{7} Lewis P, Perez E, Piktus A, et al. Retrieval-augmented generation for knowledge-intensive NLP tasks //Advances in Neural Information Processing Systems (NeurIPS). Virtual, 2020: 9459-9474.
+
+\bibitem[8]{8} Edge D, Trinh H, Cheng N, et al. From local to global: A Graph RAG approach to query-focused summarization. arXiv preprint arXiv:2404.16130, 2024.
+
+\bibitem[9]{9} Sokolova M, Lapalme G. A systematic analysis of performance measures for classification tasks. Information Processing \& Management, 2009, 45(4): 427-437.
+
+\bibitem[10]{10} Taboada M, Brooke J, Tofiloski M, et al. Lexicon-based methods for sentiment analysis. Computational Linguistics, 2011, 37(2): 267-307.
+
+\bibitem[11]{11} 徐琳宏, 林鸿飞, 潘宇, 等. 情感词汇本体的构造. 情报学报, 2008, 27(2): 180-185.
+
+\bibitem[12]{12} McCallum A, Nigam K. A comparison of event models for Naive Bayes text classification //AAAI-98 Workshop on Learning for Text Categorization. Madison, WI, USA, 1998: 41-48.
+
+\bibitem[13]{13} Joachims T. Text categorization with support vector machines: Learning with many relevant features //Proceedings of the 10th European Conference on Machine Learning (ECML). Chemnitz, Germany, 1998: 137-142.
+
+\bibitem[14]{14} Genkin A, Lewis D D, Madigan D. Large-scale Bayesian logistic regression for text categorization. Technometrics, 2007, 49(3): 291-304.
+
+\bibitem[15]{15} Mikolov T, Chen K, Corrado G, et al. Efficient estimation of word representations in vector space //Proceedings of the 1st International Conference on Learning Representations (ICLR). Scottsdale, AZ, USA, 2013.
+
+\bibitem[16]{16} Huang G, Liu Z, Van Der Maaten L, et al. Densely connected convolutional networks //Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). Honolulu, HI, USA, 2017: 4700-4708.
+
+\bibitem[17]{17} He K, Zhang X, Ren S, et al. Deep residual learning for image recognition //Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR). Las Vegas, NV, USA, 2016: 770-778.
+
+\bibitem[18]{18} Liu Y, Ott M, Goyal N, et al. RoBERTa: A robustly optimized BERT pretraining approach. arXiv preprint arXiv:1907.11692, 2019.
+
+\bibitem[19]{19} Lan Z, Chen M, Goodman S, et al. ALBERT: A lite BERT for self-supervised learning of language representations //Proceedings of the 8th International Conference on Learning Representations (ICLR). Addis Ababa, Ethiopia, 2020.
+
+\bibitem[20]{20} 陈梓锐, 李昊岳, 詹殊言, 等. 基于门控特征融合的中文金融新闻短文本分类方法. 北京理工大学, 2026.
+
+\bibitem[21]{21} Yao L, Mao C, Luo Y. Graph convolutional networks for text classification //Proceedings of the 33rd AAAI Conference on Artificial Intelligence. Honolulu, HI, USA, 2019: 7370-7377.
+
+\bibitem[22]{22} Wu F, Souza A, Zhang T, et al. Simplifying graph convolutional networks //Proceedings of the 36th International Conference on Machine Learning (ICML). Long Beach, CA, USA, 2019: 6861-6871.
+
+\bibitem[23]{23} Lin Y, Meng Y, Sun X, et al. BertGCN: Transductive text classification by combining GNN and BERT //Findings of the Association for Computational Linguistics: ACL-IJCNLP. Virtual, 2021: 1456-1462.
+
+\bibitem[24]{24} Xiao Z, Li Y, Li P, et al. Integrating graph convolutional networks into BERT for text classification. Neurocomputing, 2023, 519: 96-107.
+
+\bibitem[25]{25} Brown T B, Mann B, Ryder N, et al. Language models are few-shot learners //Advances in Neural Information Processing Systems (NeurIPS). Virtual, 2020: 1877-1901.
+
+\bibitem[26]{26} OpenAI. GPT-4 technical report. arXiv preprint arXiv:2303.08774, 2023.
+
+\bibitem[27]{27} DeepSeek-AI. DeepSeek-V3 technical report. arXiv preprint arXiv:2412.19437, 2024.
+
+\bibitem[28]{28} Ji Z, Lee N, Frieske R, et al. Survey of hallucination in natural language generation. ACM Computing Surveys, 2023, 55(12): 1-38.
+
+\bibitem[29]{29} Asai A, Min S, Zhong Z, et al. Retrieval-based language models and applications //Proceedings of the 61st Annual Meeting of the Association for Computational Linguistics (ACL): Tutorial Abstracts. Toronto, Canada, 2023: 41-46.
+
+\bibitem[30]{30} Dodge J, Ilharco G, Schwartz R, et al. Documenting large webtext corpora: A case study on the colossal clean crawled corpus //Proceedings of the 2021 Conference on Empirical Methods in Natural Language Processing (EMNLP). Punta Cana, Dominican Republic, 2021: 1286-1305.
+
+\bibitem[31]{31} Radford A, Kim J W, Hallacy C, et al. Learning transferable visual models from natural language supervision //Proceedings of the 38th International Conference on Machine Learning (ICML). Virtual, 2021: 8748-8763.
+
+\bibitem[32]{32} Hinton G, Vinyals O, Dean J. Distilling the knowledge in a neural network. arXiv preprint arXiv:1503.02531, 2015.
+
+\bibitem[33]{33} Bahdanau D, Cho K, Bengio Y. Neural machine translation by jointly learning to align and translate //Proceedings of the 3rd International Conference on Learning Representations (ICLR). San Diego, CA, USA, 2015.
+
+\bibitem[34]{34} Luong T, Pham H, Manning C D. Effective approaches to attention-based neural machine translation //Proceedings of the 2015 Conference on Empirical Methods in Natural Language Processing (EMNLP). Lisbon, Portugal, 2015: 1412-1421.
+
+\bibitem[35]{35} Li Q, Han Z, Wu X M. Deeper insights into graph convolutional networks for semi-supervised learning //Proceedings of the 32nd AAAI Conference on Artificial Intelligence. New Orleans, LA, USA, 2018: 3538-3545.
+
+\bibitem[36]{36} Xu K, Li C, Tian Y, et al. Representation learning on graphs with jumping knowledge networks //Proceedings of the 35th International Conference on Machine Learning (ICML). Stockholm, Sweden, 2018: 5453-5462.
+
+\bibitem[37]{37} Xu L, Hu H, Zhang X, et al. CLUE: A Chinese language understanding evaluation benchmark //Proceedings of the 28th International Conference on Computational Linguistics (COLING). Barcelona, Spain, 2020: 4764-4776.
+
+\bibitem[38]{38} Xu L, Lu A, Li L, et al. FewCLUE: A Chinese few-shot learning evaluation benchmark. arXiv preprint arXiv:2107.07498, 2021.
+
+\bibitem[39]{39} Joulin A, Grave E, Bojanowski P, et al. Bag of tricks for efficient text classification //Proceedings of the 15th Conference of the European Chapter of the Association for Computational Linguistics (EACL). Valencia, Spain, 2017: 427-431.
+
+\end{thebibliography}
+
+% ============================================================
+\vspace{\baselineskip}
+\begin{center}{\heiti\zihao{5}成员贡献}\end{center}
+\noindent{\heiti 陈梓锐}：BERT及预训练模型之后内容撰写、图神经网络与知识增强章节、综述统稿与修改。\\
+{\heiti 李昊岳}：深度学习方法（TextCNN、DenseNet、RNN/注意力机制）章节撰写、实验对比分析。\\
+{\heiti 杨艺涵}：机器学习方法（TF-IDF、朴素贝叶斯、SVM、逻辑回归）章节撰写、未来展望与结论。\\
+{\heiti 詹殊言}：早期规则与词典方法章节撰写、方法对比表制作、参考文献整理。
+\vspace{\baselineskip}
+
+% 作者简介
+% ============================================================
+\vspace{\baselineskip}
+\begin{center}{\heiti\zihao{5}作~者~简~介}\end{center}
+\begin{biographynophoto}
+\noindent{\heiti 陈梓锐}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、文本分类、深度学习. E-mail: 18811764912@163.com
+\end{biographynophoto}
+
+\begin{biographynophoto}
+\noindent{\heiti 李昊岳}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、机器学习.
+\end{biographynophoto}
+\begin{biographynophoto}
+\noindent{\heiti 詹殊言}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、数据挖掘.
+\end{biographynophoto}
+\begin{biographynophoto}
+\noindent{\heiti 杨艺涵}，男，北京理工大学计算机学院本科生. 主要研究方向：自然语言处理、知识图谱.
+\end{biographynophoto}
+
+\newpage
+
+\begin{center}
+\heiti\zihao{3} English Abstract
+\end{center}
+
+\begin{center}
+\bfseries\zihao{5} A Survey of Text Classification Technology: From Rule-Based Statistics to Graph Structure and Knowledge Enhancement
+\end{center}
+\zihao{5}
+Text classification is one of the most fundamental and widely applied core tasks in natural language processing. Its technological development has undergone four major paradigm shifts: rule-driven methods, statistical learning, deep learning, and graph structure with knowledge enhancement. This paper provides a systematic and comprehensive review of the evolution of text classification technology over more than seven decades, covering the core algorithms, key breakthroughs, and representative works at each stage. We first elaborate the theoretical foundations and technical limitations of rule-based and statistical feature methods, including sentiment lexicon matching, TF-IDF feature extraction, Na\"ive Bayes classification, and support vector machines. We then provide an in-depth analysis of deep learning architectures, focusing on how the dense connectivity mechanism in one-dimensional DenseNet breaks through the depth bottleneck of traditional convolutional networks from a structural perspective, and how the pretraining-finetuning paradigm reshapes the technical landscape of text classification through transfer learning. Subsequently, we review graph neural network-based structured text modeling and retrieval-augmented generation-based knowledge-enhanced classification, systematically comparing the technical characteristics and applicable scenarios of GNN, GNN+PLM, LLM in-context learning, RAG, and Graph-RAG. Based on the intrinsic logic of methodological evolution, we distill three core principles: feature representation advances from manual to automatic, model architecture evolves from static to dynamic, and knowledge sources extend from closed to open. We conclude with a forward-looking discussion on low-resource adaptation, multimodal fusion, interpretability, and efficiency optimization.
+
+\vspace{0.5em}
+\noindent{\bfseries\zihao{5-} Keywords: }\zihao{5-}Text Classification; Rule Matching; Statistical Learning; Deep Learning; Densely Connected Convolutional Networks; Pretrained Language Models; Graph Neural Networks; Retrieval-Augmented Generation; Graph-RAG
+
+\end{document}
